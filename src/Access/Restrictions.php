@@ -16,7 +16,7 @@ class Restrictions
 {
     /**
      * What a silenced member can't do: they can read. (Core lets a member edit or hide
-     * their own post only while they may reply, so denying `reply` stops edits too.)
+     * their own post only while they may reply, so denying `reply` stops edits too.).
      *
      * 🚨 Never an ability another extension serializes per user ($user->can(...)
      * on every member in a response): flarum/messages sends `canSendAnyMessage`

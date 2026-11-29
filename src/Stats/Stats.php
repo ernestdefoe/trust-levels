@@ -274,7 +274,7 @@ class Stats
             ->selectRaw('count(*) as total')
             ->selectRaw("sum(case when $created >= ? then 1 else 0 end) as w", [$since])
             ->selectRaw("count(distinct case when $created >= ? then $liker end) as users_w", [$since])
-            ->selectRaw("count(distinct case when $created >= ? then ".$this->day($created)." end) as days_w", [$since])
+            ->selectRaw("count(distinct case when $created >= ? then ".$this->day($created).' end) as days_w', [$since])
             ->get();
 
         foreach ($rows as $row) {

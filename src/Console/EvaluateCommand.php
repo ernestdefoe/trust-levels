@@ -7,7 +7,7 @@ use Flarum\Console\AbstractCommand;
 use Symfony\Component\Console\Input\InputOption;
 
 /**
- * php flarum trust-levels:check [--all]
+ * php flarum trust-levels:check [--all].
  *
  * Hourly (scheduled): members seen since the last run, and anyone not placed
  * yet. Nightly with --all: every Regular too (their 100-day window moves

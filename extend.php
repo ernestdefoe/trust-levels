@@ -90,7 +90,6 @@ return [
         ->modelPolicy(Post::class, TrustPolicy::class)
         ->modelPolicy(User::class, TrustPolicy::class),
 
-
     (new Extend\Event())
         ->listen(UserRead::class, [Tracker::class, 'read'])
         ->listen(UserRead::class, [QuickCheck::class, 'read'])
