@@ -13,7 +13,7 @@ use Symfony\Component\Translation\Translator;
  * `messages+intl-icu` domain): every count reads right at 0, 1 and 2 ("can add
  * 1 image", not "1 images"), and every key the server uses exists, so no raw
  * key reaches a page. (Extension strings don't reach the integration app's
- * translator, so this builds its own.)
+ * translator, so this builds its own.).
  */
 class LocaleTest extends TestCase
 {
