@@ -39,8 +39,9 @@ ernestdefoe-trust-levels:
           [See what it unlocks and what comes next]({url})
 
   forum:
+    # Buzz translates this on the server and sends finished text; {user} is its parameter.
     buzz:
-      reached: "{user} is now a {level}"
+      reached: "{user} is now a {level}" # standards-ok: rendered by Buzz on the server (PHP translator), never by the JS translator
     settings:
       notify_reached_label: "I reach a new trust level"
     notifications:
