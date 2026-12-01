@@ -44,8 +44,8 @@ class GatehouseTest extends TestCase
      */
     private function gatehouseStatus(int $userId): ?string
     {
-        if (class_exists('Ernestdefoe\\Gatehouse\\Applicant')) {
-            return \Ernestdefoe\Gatehouse\Applicant::query()->find($userId)?->status;
+        if (class_exists('ErnestDefoe\\Gatehouse\\Applicant')) {
+            return \ErnestDefoe\Gatehouse\Applicant::query()->find($userId)?->status;
         }
 
         return $this->database()->table('users')->where('id', $userId)->value('gatehouse_status');
@@ -56,11 +56,11 @@ class GatehouseTest extends TestCase
     {
         // Held through Gatehouse's own public hold(), so the queue is Gatehouse's, whichever version.
         $this->app();
-        $this->app->getContainer()->make(\Ernestdefoe\Gatehouse\Listener\HoldNewMember::class)->hold(User::query()->findOrFail(3), false);
+        $this->app->getContainer()->make(\ErnestDefoe\Gatehouse\Listener\HoldNewMember::class)->hold(User::query()->findOrFail(3), false);
         $this->assertSame('pending', $this->gatehouseStatus(3));
 
         // Approved the way that Gatehouse approves: its applicant resource (1.5+) or its decide route (1.4).
-        $response = class_exists('Ernestdefoe\\Gatehouse\\Applicant')
+        $response = class_exists('ErnestDefoe\\Gatehouse\\Applicant')
             ? $this->send($this->request('PATCH', '/api/gatehouse-applicants/3', ['authenticatedAs' => 1, 'json' => ['data' => ['type' => 'gatehouse-applicants', 'id' => '3', 'attributes' => ['status' => 'approved']]]]))
             : $this->send($this->request('POST', '/api/gatehouse/applicants/3/approve', ['authenticatedAs' => 1]));
 

@@ -125,7 +125,7 @@ return [
             (new Extend\Event())->listen('Flarum\Suspend\Event\Suspended', [Spam::class, 'suspended']),
         ])
         ->whenExtensionEnabled('ernestdefoe-gatehouse', fn () => [
-            (new Extend\Event())->listen('Ernestdefoe\Gatehouse\Event\Approved', [Spam::class, 'approvedByGatehouse']),
+            (new Extend\Event())->listen('ErnestDefoe\Gatehouse\Event\Approved', [Spam::class, 'approvedByGatehouse']),
             (new Extend\ServiceProvider())->register(\ErnestDefoe\TrustLevels\Integration\GatehouseProvider::class),
         ])
         ->whenExtensionEnabled('flarum-messages', fn () => [

@@ -2,7 +2,7 @@
 
 namespace ErnestDefoe\TrustLevels\Integration;
 
-use Ernestdefoe\Gatehouse\Listener\HoldNewMember;
+use ErnestDefoe\Gatehouse\Listener\HoldNewMember;
 use Flarum\User\User;
 
 /**

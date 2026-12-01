@@ -2,7 +2,7 @@
 
 namespace ErnestDefoe\TrustLevels\Integration;
 
-use Ernestdefoe\Buzz\Recorder;
+use ErnestDefoe\Buzz\Recorder;
 use ErnestDefoe\TrustLevels\Config;
 use ErnestDefoe\TrustLevels\Event\LevelChanged;
 use ErnestDefoe\TrustLevels\Names;

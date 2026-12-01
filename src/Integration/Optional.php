@@ -15,7 +15,7 @@ final class Optional
     /** @return ExtenderInterface[] */
     public static function buzz(): array
     {
-        $buzz = 'Ernestdefoe\Buzz\Extend\Buzz';
+        $buzz = 'ErnestDefoe\Buzz\Extend\Buzz';
 
         return [
             (new $buzz())->type('trust-levels.reached', 'fas fa-shield-halved', 'ernestdefoe-trust-levels.forum.buzz.reached', [

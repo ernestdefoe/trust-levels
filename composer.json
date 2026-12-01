@@ -34,6 +34,8 @@
         "flarum/core": "^2.0"
     },
     "conflict": {
+        "ernestdefoe/buzz": "<1.1.8",
+        "ernestdefoe/gatehouse": "<1.5.2",
         "ernestdefoe/docket": "<1.5.0"
     },
     "autoload": {
