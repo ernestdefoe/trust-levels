@@ -8,6 +8,7 @@ use ErnestDefoe\TrustLevels\Config;
 use ErnestDefoe\TrustLevels\Integration\Extensions;
 use ErnestDefoe\TrustLevels\Integration\PromotionReviewer;
 use ErnestDefoe\TrustLevels\LevelWriter;
+use Flarum\Flags\Flag;
 use Flarum\Post\CommentPost;
 use Flarum\Queue\AbstractJob;
 use Flarum\User\User;
@@ -42,17 +43,12 @@ class ReviewPromotion extends AbstractJob
         LoggerInterface $log,
     ): void {
         $user = User::query()->find($this->userId);
+        $posts = $user && $this->eligible($user, $config, $reviewer, $exempt, $db)
+            ? CommentPost::query()->where('user_id', $user->id)->whereNull('hidden_at')
+                ->orderByDesc('created_at')->orderByDesc('id')->limit(self::POSTS)->get()->all()
+            : [];
 
-        if (! $user || ! $config->watch('review') || Exempt::silenced($user) || $config->watched($exempt->level($user))
-            || $exempt->is($user) || ! $reviewer->available()
-            || $db->table('trust_events')->where('user_id', $user->id)->where('type', 'review')->exists()) {
-            return;
-        }
-
-        $posts = CommentPost::query()->where('user_id', $user->id)->whereNull('hidden_at')
-            ->orderByDesc('created_at')->orderByDesc('id')->limit(self::POSTS)->get()->all();
-
-        if (! $posts) {
+        if (! $user || ! $posts) {
             return;
         }
 
@@ -67,8 +63,23 @@ class ReviewPromotion extends AbstractJob
 
         $spam = $result['verdict'] === 'spam' && $result['confidence'] >= $config->watch('review_confidence');
         $hold = $spam && $config->watch('review_hold');
-        $newest = $posts[0];
+        $flagger = $spam && $extensions->on('flarum-flags') ? $reviewer->flaggerId() : null;
 
+        // The verdict, its flag and the hold land together or not at all.
+        $db->transaction(fn () => $this->act($user, $posts[0], $result, $spam, $hold, $flagger, $writer));
+    }
+
+    /** Still at the level that lifts the watch, not on hold, not staff, not reviewed yet. */
+    private function eligible(User $user, Config $config, PromotionReviewer $reviewer, Exempt $exempt, ConnectionInterface $db): bool
+    {
+        return $config->watch('review') && ! Exempt::silenced($user) && ! $config->watched($exempt->level($user))
+            && ! $exempt->is($user) && $reviewer->available()
+            && ! $db->table('trust_events')->where('user_id', $user->id)->where('type', 'review')->exists();
+    }
+
+    /** @param array{verdict: string, confidence: int, reason: string} $result */
+    private function act(User $user, CommentPost $newest, array $result, bool $spam, bool $hold, ?int $flagger, LevelWriter $writer): void
+    {
         $writer->log((int) $user->id, 'review', null, null, null, (int) $newest->id, [
             'reason' => in_array($result['verdict'], ['spam', 'ham', 'unsure'], true) ? $result['verdict'] : 'unsure',
             'confidence' => $result['confidence'],
@@ -76,21 +87,15 @@ class ReviewPromotion extends AbstractJob
             'action' => $hold ? 'hold' : ($spam ? 'flag' : 'none'),
         ]);
 
-        if (! $spam) {
-            return;
-        }
-
-        $flagger = $reviewer->flaggerId();
-
-        if ($flagger && $extensions->on('flarum-flags')) {
-            $db->table('flags')->insert([
-                'post_id' => $newest->id,
-                'type' => 'user',
-                'user_id' => $flagger,
-                'reason' => 'spam',
-                'reason_detail' => mb_substr("Trust Levels review on reaching links: likely spam ({$result['confidence']}%). {$result['reason']}", 0, 255),
-                'created_at' => Carbon::now(),
-            ]);
+        if ($flagger) {
+            $flag = new Flag();
+            $flag->post_id = $newest->id;
+            $flag->type = 'user';
+            $flag->user_id = $flagger;
+            $flag->reason = 'spam';
+            $flag->reason_detail = mb_substr("Trust Levels review on reaching links: likely spam ({$result['confidence']}%). {$result['reason']}", 0, 255);
+            $flag->created_at = Carbon::now();
+            $flag->save();
         }
 
         if ($hold) {

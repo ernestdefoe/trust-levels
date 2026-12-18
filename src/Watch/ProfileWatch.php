@@ -17,7 +17,9 @@ use Flarum\User\User;
  * nickname (flarum/nicknames) and fof/masquerade's fields, where a URL-type
  * field is refused outright. Staff editing someone's profile are not checked.
  *
- * Each part is registered only while its extension is on (extend.php).
+ * The user listener reads only the attributes sent, so it is always on and
+ * costs nothing when no bio or nickname is sent; the Masquerade one is
+ * registered only while Masquerade is on (extend.php).
  */
 class ProfileWatch
 {

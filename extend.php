@@ -106,7 +106,7 @@ return [
         ->listen(Restored::class, [Spam::class, 'restored'])
         ->listen(PostDeleting::class, [Spam::class, 'deleting'])
         ->listen(SettingsSaving::class, ValidateSettings::class)
-        // Late-link watch: profile links (core's own fields; the rest below) and the review on reaching links.
+        // Late-link watch: links in the bio and nickname (from the attributes sent; Masquerade below) and the review on reaching links.
         ->listen(UserSaving::class, [ProfileWatch::class, 'userSaving'])
         ->listen(LevelChanged::class, PromotionReview::class),
 

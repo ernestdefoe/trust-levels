@@ -154,6 +154,23 @@ class LateLinkWatchTest extends TestCase
     }
 
     #[Test]
+    public function a_held_first_post_leaves_its_tag_count_and_comes_back_once(): void
+    {
+        $this->enable('flarum-tags');
+        $this->prepareDatabase([
+            'tags' => [['id' => 1, 'name' => 'Ferries', 'slug' => 'ferries', 'discussion_count' => 1, 'position' => 0]],
+            'discussion_tag' => [['discussion_id' => 2, 'tag_id' => 1]],
+        ]);
+        $count = fn () => (int) $this->database()->table('tags')->where('id', 1)->value('discussion_count');
+
+        $this->edit(3, 5, 'Hi all, see https://ferry-deals.example.com');
+        $this->assertSame(0, $count());
+
+        $this->api('PATCH', '/api/posts/5', 5, ['data' => ['type' => 'posts', 'id' => '5', 'attributes' => ['isApproved' => true]]]);
+        $this->assertSame(1, $count());
+    }
+
+    #[Test]
     public function edits_that_add_no_new_outside_link_stay_approved(): void
     {
         $this->enable();

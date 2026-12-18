@@ -78,17 +78,14 @@ function sweep(page: TrustLevelsPage): Mithril.Children {
   ];
 }
 
-/** Late-link watch: edits that add links, links in profiles, the AI review on reaching links. */
-function watch(page: TrustLevelsPage): Mithril.Children {
-  const d = defaults().watch;
-  const value = (key: string) => page.get(['watch', key], d[key]);
-  const below = Number(value('below'));
-  const check = (key: string, params: Record<string, any> = {}, disabled = false) => (
+/** A watch switch: a checkbox and its help. */
+function watchCheck(page: TrustLevelsPage, key: string, params: Record<string, any> = {}, disabled = false): Mithril.Children {
+  return (
     <div className="Form-group">
       <label className="checkbox">
         <input
           type="checkbox"
-          checked={!!value(key)}
+          checked={!!page.get(['watch', key], defaults().watch[key])}
           disabled={disabled}
           onchange={(e: Event) => page.set(['watch', key], (e.target as HTMLInputElement).checked ? 1 : 0)}
         />
@@ -97,9 +94,12 @@ function watch(page: TrustLevelsPage): Mithril.Children {
       <p className="helpText">{t(`spam.watch.${key}_help`, params)}</p>
     </div>
   );
+}
+
+/** Late-link watch: edits that add links, links in profiles, the AI review on reaching links. */
+function watch(page: TrustLevelsPage): Mithril.Children {
+  const below = Number(page.get(['watch', 'below'], defaults().watch.below));
   const approval = enabled('flarum-approval');
-  const ai = enabled('ernestdefoe-ai-helper');
-  const reviewOn = ai && !!value('review');
 
   return [
     <h3>{t('spam.watch.title')}</h3>,
@@ -123,21 +123,31 @@ function watch(page: TrustLevelsPage): Mithril.Children {
         {t('spam.watch.needs_approval')}
       </Alert>
     ) : null,
-    check('edits', {}, !approval),
-    check('profiles'),
+    watchCheck(page, 'edits', {}, !approval),
+    watchCheck(page, 'profiles'),
+    review(page, below),
+  ];
+}
+
+/** The AI review on reaching the level that lifts the watch (AI Helper). */
+function review(page: TrustLevelsPage, below: number): Mithril.Children {
+  const ai = enabled('ernestdefoe-ai-helper');
+  const on = ai && !!page.get(['watch', 'review'], defaults().watch.review);
+
+  return [
     !ai ? (
       <Alert type="warning" dismissible={false}>
         {t('spam.watch.review_needs_ai')}
       </Alert>
     ) : null,
-    check('review', { level: levelName(below) }, !ai),
-    reviewOn ? (
+    watchCheck(page, 'review', { level: levelName(below) }, !ai),
+    on ? (
       <div className="Form-group">
         <label>{t('spam.watch.review_confidence')}</label>
-        {page.num(['watch', 'review_confidence'], d.review_confidence, String(t('spam.watch.review_confidence')))}
+        {page.num(['watch', 'review_confidence'], defaults().watch.review_confidence, String(t('spam.watch.review_confidence')))}
         <p className="helpText">{t('spam.watch.review_confidence_help')}</p>
       </div>
     ) : null,
-    reviewOn ? check('review_hold') : null,
+    on ? watchCheck(page, 'review_hold') : null,
   ];
 }

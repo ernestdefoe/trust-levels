@@ -5,7 +5,10 @@ namespace ErnestDefoe\TrustLevels\Watch;
 use Carbon\Carbon;
 use ErnestDefoe\TrustLevels\Access\Exempt;
 use ErnestDefoe\TrustLevels\Config;
+use ErnestDefoe\TrustLevels\Integration\Extensions;
 use ErnestDefoe\TrustLevels\LevelWriter;
+use Flarum\Discussion\Discussion;
+use Flarum\Flags\Flag;
 use Flarum\Foundation\Config as AppConfig;
 use Flarum\Post\CommentPost;
 use Flarum\Post\Event\Saving as PostSaving;
@@ -29,6 +32,7 @@ class EditWatch
         private LevelWriter $writer,
         private AppConfig $app,
         private ConnectionInterface $db,
+        private Extensions $extensions,
     ) {
     }
 
@@ -54,25 +58,48 @@ class EditWatch
 
         $post->afterSave(function (CommentPost $post) use ($added, $actor) {
             $discussion = $post->discussion;
+            $first = (int) $post->number === 1;
 
-            if ((int) $post->number === 1) {
+            if ($first) {
                 $discussion->setAttribute('is_approved', false);
             }
 
-            // The reply no longer counts in public totals until it is approved again
-            // (flarum/approval refreshes them on approval).
+            // Out of public totals until it is approved again: flarum/approval refreshes
+            // them then, and adds a first post's discussion back to its tags.
             $discussion->refreshCommentCount()->refreshLastPost()->save();
-            $actor->refreshCommentCount()->save();
+            $actor->refreshCommentCount();
 
-            if (! $this->db->table('flags')->where('post_id', $post->id)->where('type', 'approval')->exists()) {
-                $this->db->table('flags')->insert([
-                    'post_id' => $post->id,
-                    'type' => 'approval',
-                    'created_at' => Carbon::now(),
-                ]);
+            if ($first) {
+                $actor->refreshDiscussionCount();
+                $this->uncountInTags($discussion);
+            }
+
+            $actor->save();
+
+            if (! Flag::query()->where('post_id', $post->id)->where('type', 'approval')->exists()) {
+                $flag = new Flag();
+                $flag->post_id = $post->id;
+                $flag->type = 'approval';
+                $flag->created_at = Carbon::now();
+                $flag->save();
             }
 
             $this->writer->log((int) $actor->id, 'edit_held', null, null, null, (int) $post->id, ['links' => array_slice($added, 0, 5)]);
         });
+    }
+
+    /** flarum/tags counts only public discussions; it never sees one turn private, so take it out here. */
+    private function uncountInTags(Discussion $discussion): void
+    {
+        if (! $this->extensions->on('flarum-tags')) {
+            return;
+        }
+
+        $ids = $this->db->table('discussion_tag')->where('discussion_id', $discussion->id)->pluck('tag_id')->all();
+
+        foreach (\Flarum\Tags\Tag::query()->whereIn('id', $ids)->get() as $tag) {
+            $tag->discussion_count = max(0, $tag->discussion_count - 1);
+            $tag->refreshLastPostedDiscussion()->save();
+        }
     }
 }
