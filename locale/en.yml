@@ -260,7 +260,7 @@ ernestdefoe-trust-levels:
       drop_flags_help: "When a moderator removes this many of a member's reported posts within 6 months, they drop one level. 0 turns it off."
       sweep:
         title: Clear out spam accounts
-        intro: "Once a day, New members who have never had a post approved can be cleared with FoF Anti Spam's Mark as spammer, using its Spammer actions (delete the account and its posts, by default). Admins, moderators, exempt groups and anyone whose held post AI Helper rated as a real person are never cleared. Each account is logged on the dashboard before it is cleared. To see who would go without changing anything, run php flarum trust-levels:sweep --dry-run."
+        intro: "Once a day, New members who have never had a post approved can be cleared with FoF Anti Spam's Mark as spammer, doing what its Spammer actions are set to (set them to delete the account, posts and discussions). Admins, moderators, exempt groups and anyone whose held post AI Helper rated as a real person are never cleared. Each account is logged on the dashboard before it is cleared. To see who would go without changing anything, run php flarum trust-levels:sweep --dry-run."
         needs_antispam: "Clearing needs FoF Anti Spam. Without it, nothing is cleared."
         held_days: "Clear accounts whose posts waited for approval (days)"
         held_days_help: "A New member whose held posts are still waiting this many days later, with none of them approved, is cleared. Review the approval queue more often than this. 0 turns it off."
