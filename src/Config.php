@@ -56,6 +56,11 @@ class Config
         'spam' => ['flags' => 3, 'flagger_level' => 2, 'silence_up_to' => 1, 'gatehouse_days' => 7, 'drop_flags' => 3],
         // Daily clear-out of spam accounts (Sweep). Both parts off until the admin turns them on.
         'sweep' => ['sfs' => 0, 'sfs_confidence' => 90, 'held_days' => 0, 'per_run' => 50],
+        // Late-link watch: members below `below` (New and Basic) are watched. An edit that
+        // adds a link goes back to approval, profile fields refuse links, and reaching
+        // `below` gets one AI review of recent posts (only while AI Helper's spam check is on).
+        // `review_hold` 1 = a spam verdict keeps them at their level, on hold, and flags; 0 = it only flags.
+        'watch' => ['below' => 2, 'edits' => 1, 'profiles' => 1, 'review' => 1, 'review_hold' => 1, 'review_confidence' => 85],
         'grace_days' => 14,
         'buzz' => false,
         'exempt_groups' => [],
@@ -128,6 +133,7 @@ class Config
         }
 
         $out['sweep'] = self::cleanSweep((array) ($stored['sweep'] ?? []));
+        $out['watch'] = self::cleanWatch((array) ($stored['watch'] ?? []));
 
         $out['buzz'] = (bool) ($stored['buzz'] ?? false);
         $out['exempt_groups'] = array_values(array_map('intval', array_filter((array) ($stored['exempt_groups'] ?? []))));
@@ -146,6 +152,23 @@ class Config
         $out['sfs'] = min(1, $out['sfs']);
         $out['sfs_confidence'] = max(1, min(100, $out['sfs_confidence']));
         $out['per_run'] = max(1, min(200, $out['per_run']));
+
+        return $out;
+    }
+
+    /** @return array<string, int> */
+    private static function cleanWatch(array $stored): array
+    {
+        $out = [];
+        foreach (self::DEFAULTS['watch'] as $key => $default) {
+            $out[$key] = self::int($stored[$key] ?? $default, $default);
+        }
+
+        $out['below'] = max(1, min(self::MAX, $out['below']));
+        foreach (['edits', 'profiles', 'review', 'review_hold'] as $flag) {
+            $out[$flag] = min(1, $out[$flag]);
+        }
+        $out['review_confidence'] = max(1, min(100, $out['review_confidence']));
 
         return $out;
     }
@@ -190,6 +213,17 @@ class Config
     public function sweep(string $key): int
     {
         return $this->all()['sweep'][$key];
+    }
+
+    public function watch(string $key): int
+    {
+        return $this->all()['watch'][$key];
+    }
+
+    /** Whether a member at this level is watched (below the level that lifts the watch). */
+    public function watched(int $level): bool
+    {
+        return $level < $this->watch('below');
     }
 
     public function get(string $key): mixed

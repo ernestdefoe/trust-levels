@@ -103,7 +103,7 @@ class Dashboard
         $rows = $this->db->table('trust_events')
             ->join('users', 'users.id', '=', 'trust_events.user_id')
             ->leftJoin('users as actors', 'actors.id', '=', 'trust_events.actor_id')
-            ->whereIn('trust_events.type', ['promoted', 'demoted', 'silenced', 'unsilenced', 'locked', 'unlocked', 'gatehouse'])
+            ->whereIn('trust_events.type', ['promoted', 'demoted', 'silenced', 'unsilenced', 'locked', 'unlocked', 'gatehouse', 'edit_held', 'review'])
             ->where('trust_events.created_at', '>=', $week)
             ->orderByDesc('trust_events.id')
             ->limit(15)

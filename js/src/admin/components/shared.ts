@@ -67,6 +67,7 @@ export interface Defaults {
   approval_posts: number;
   spam: Record<string, number>;
   sweep: Record<string, number>;
+  watch: Record<string, number>;
   grace_days: number;
 }
 

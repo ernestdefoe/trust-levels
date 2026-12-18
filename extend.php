@@ -28,6 +28,11 @@ use ErnestDefoe\TrustLevels\Notification\LevelReachedBlueprint;
 use ErnestDefoe\TrustLevels\Provider;
 use ErnestDefoe\TrustLevels\Spam\Spam;
 use ErnestDefoe\TrustLevels\Tracking\Tracker;
+use ErnestDefoe\TrustLevels\Watch\EditWatch;
+use ErnestDefoe\TrustLevels\Watch\ProfileWatch;
+use ErnestDefoe\TrustLevels\Watch\PromotionReview;
+use ErnestDefoe\TrustLevels\Event\LevelChanged;
+use Flarum\User\Event\Saving as UserSaving;
 use Flarum\Api\Resource\ForumResource;
 use Flarum\Api\Resource\UserResource;
 use Flarum\Discussion\Discussion;
@@ -100,7 +105,10 @@ return [
         ->listen(Hidden::class, [Spam::class, 'hidden'])
         ->listen(Restored::class, [Spam::class, 'restored'])
         ->listen(PostDeleting::class, [Spam::class, 'deleting'])
-        ->listen(SettingsSaving::class, ValidateSettings::class),
+        ->listen(SettingsSaving::class, ValidateSettings::class)
+        // Late-link watch: profile links (core's own fields; the rest below) and the review on reaching links.
+        ->listen(UserSaving::class, [ProfileWatch::class, 'userSaving'])
+        ->listen(LevelChanged::class, PromotionReview::class),
 
     (new Extend\Notification())
         ->type(LevelReachedBlueprint::class, ['alert'])
@@ -148,6 +156,12 @@ return [
         ])
         ->whenExtensionEnabled('ernestdefoe-ai-helper', fn () => [
             (new Extend\ServiceProvider())->register(\ErnestDefoe\TrustLevels\Integration\AiHelperProvider::class),
+        ])
+        ->whenExtensionEnabled('flarum-approval', fn () => [
+            (new Extend\Event())->listen(PostSaving::class, [EditWatch::class, 'postSaving']),
+        ])
+        ->whenExtensionEnabled('fof-masquerade', fn () => [
+            (new Extend\Event())->listen('eloquent.saving: FoF\Masquerade\Answer', [ProfileWatch::class, 'answerSaving']),
         ])
         ->whenExtensionEnabled('ernestdefoe-buzz', fn () => Optional::buzz())
         ->whenExtensionEnabled('ernestdefoe-onramp', fn () => Optional::onramp()),

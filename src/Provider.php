@@ -17,6 +17,7 @@ class Provider extends AbstractServiceProvider
         $this->container->bind(Integration\SfsLookup::class, Integration\NoSfs::class);
         $this->container->bind(Integration\SpammerAction::class, Integration\NoSpammerAction::class);
         $this->container->bind(Integration\HeldVerdicts::class, Integration\NoVerdicts::class);
+        $this->container->bind(Integration\PromotionReviewer::class, Integration\NoReviewer::class);
     }
 
     public function boot(Tracker $tracker): void

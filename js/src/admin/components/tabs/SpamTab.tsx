@@ -34,6 +34,7 @@ export default function spamTab(page: TrustLevelsPage): Mithril.Children {
       {row('silence_up_to', levelOf('silence_up_to'))}
       {enabled('ernestdefoe-gatehouse') ? row('gatehouse_days') : null}
       {row('drop_flags')}
+      {watch(page)}
       {sweep(page)}
     </div>
   );
@@ -74,5 +75,69 @@ function sweep(page: TrustLevelsPage): Mithril.Children {
       <p className="helpText">{t('spam.sweep.sfs_help')}</p>
     </div>,
     sfsOn ? num('sfs_confidence') : null,
+  ];
+}
+
+/** Late-link watch: edits that add links, links in profiles, the AI review on reaching links. */
+function watch(page: TrustLevelsPage): Mithril.Children {
+  const d = defaults().watch;
+  const value = (key: string) => page.get(['watch', key], d[key]);
+  const below = Number(value('below'));
+  const check = (key: string, params: Record<string, any> = {}, disabled = false) => (
+    <div className="Form-group">
+      <label className="checkbox">
+        <input
+          type="checkbox"
+          checked={!!value(key)}
+          disabled={disabled}
+          onchange={(e: Event) => page.set(['watch', key], (e.target as HTMLInputElement).checked ? 1 : 0)}
+        />
+        {t(`spam.watch.${key}`, params)}
+      </label>
+      <p className="helpText">{t(`spam.watch.${key}_help`, params)}</p>
+    </div>
+  );
+  const approval = enabled('flarum-approval');
+  const ai = enabled('ernestdefoe-ai-helper');
+  const reviewOn = ai && !!value('review');
+
+  return [
+    <h3>{t('spam.watch.title')}</h3>,
+    <p className="helpText">{t('spam.watch.intro')}</p>,
+    <div className="Form-group">
+      <label for="TrustAdmin-watchBelow">{t('spam.watch.below')}</label>
+      <select
+        id="TrustAdmin-watchBelow"
+        className="FormControl TrustAdmin-from"
+        value={String(below)}
+        onchange={(e: Event) => page.set(['watch', 'below'], Number((e.target as HTMLSelectElement).value))}
+      >
+        {[1, 2, 3, 4].map((l) => (
+          <option value={String(l)}>{levelName(l)}</option>
+        ))}
+      </select>
+      <p className="helpText">{t('spam.watch.below_help')}</p>
+    </div>,
+    !approval ? (
+      <Alert type="warning" dismissible={false}>
+        {t('spam.watch.needs_approval')}
+      </Alert>
+    ) : null,
+    check('edits', {}, !approval),
+    check('profiles'),
+    !ai ? (
+      <Alert type="warning" dismissible={false}>
+        {t('spam.watch.review_needs_ai')}
+      </Alert>
+    ) : null,
+    check('review', { level: levelName(below) }, !ai),
+    reviewOn ? (
+      <div className="Form-group">
+        <label>{t('spam.watch.review_confidence')}</label>
+        {page.num(['watch', 'review_confidence'], d.review_confidence, String(t('spam.watch.review_confidence')))}
+        <p className="helpText">{t('spam.watch.review_confidence_help')}</p>
+      </div>
+    ) : null,
+    reviewOn ? check('review_hold') : null,
   ];
 }

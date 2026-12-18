@@ -50,6 +50,8 @@ const HISTORY_ICONS: Record<string, string> = {
   suspended: 'fas fa-ban',
   gatehouse: 'fas fa-door-closed',
   spam: 'fas fa-trash',
+  review: 'fas fa-robot',
+  edit_held: 'fas fa-link',
 };
 
 /**
@@ -209,7 +211,7 @@ export default class TrustPage extends UserPage {
               <span className="TrustHistory-time">{humanTime(new Date(h.at))}</span>
               <Icon name={HISTORY_ICONS[h.type] || 'fas fa-circle'} className={'TrustHistory-icon TrustHistory-icon--' + h.type} />
               <span>
-                {app.translator.trans(`${NS}.forum.history.${h.type}`, {
+                {app.translator.trans(`${NS}.forum.history.${h.type === 'silenced' && h.reason === 'review' ? 'silenced_review' : h.type}`, {
                   level: h.to !== null ? levelName(h.to) : '',
                   reason: h.reason && h.reason !== 'promoted' ? app.translator.trans(`${NS}.forum.history.reason_${h.reason}`) : '',
                 })}

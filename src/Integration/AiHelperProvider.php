@@ -10,5 +10,6 @@ class AiHelperProvider extends AbstractServiceProvider
     public function register(): void
     {
         $this->container->bind(HeldVerdicts::class, AiHelperVerdicts::class);
+        $this->container->bind(PromotionReviewer::class, AiHelperReviewer::class);
     }
 }

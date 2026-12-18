@@ -40,6 +40,8 @@ export class LevelDroppedNotification extends LevelReachedNotification {
   excerpt() {
     const reason = this.attrs.notification.content<{ reason: string }>().reason;
 
-    return app.translator.trans(`${NS}.forum.notifications.dropped_${reason === 'quiet' || reason === 'flags' ? reason : 'other'}`);
+    return app.translator.trans(
+      `${NS}.forum.notifications.dropped_${reason === 'quiet' || reason === 'flags' || reason === 'review' ? reason : 'other'}`
+    );
   }
 }

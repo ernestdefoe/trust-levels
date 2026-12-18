@@ -48,6 +48,17 @@ Each level can also give the permissions of a hidden group, and they add up: giv
 - With **Docket** installed, its crowd moderation does the hiding, and each reporter counts by their level (New 0.5 up to Leader 1.5).
 - With **Gatehouse** installed, someone put on hold in their first week goes back to its approval queue.
 - With **Sleuth** installed, a member it links to a banned account stays New until staff review the match.
+- With **FoF Anti Spam** installed, a daily sweep can clear New accounts whose held posts waited too long, or that StopForumSpam lists later. It's off until you turn it on, and `php flarum trust-levels:sweep --dry-run` shows who it would clear.
+
+### Late-link watch
+
+Spam accounts often post something harmless, get approved, and add links later. Members below Member (New and Basic, by default) are watched:
+
+- **Edits that add a link go back for approval** (with flarum/approval). An approved post edited to add a link it didn't have, to another site or an email address, is hidden again until a moderator approves it. The member sees it as Awaiting approval, and it shows up in the approval queue. Links to your own forum don't count.
+- **No links in profiles.** The bio (FoF User Bio), the nickname and profile fields (FoF Masquerade; a website field is refused outright) can't carry a link or an address like `example.com`. The member is told why.
+- **A review when links open up** (with AI Helper 0.18+ and its spam check on). When a member earns Member, one AI call rates their last 10 posts together. A confident spam rating flags their newest post and, by default, keeps them at their level, on hold, until a moderator lifts it. You can switch it to only flag. Nothing is ever deleted, and each account is reviewed once.
+
+Each part has its own switch in Admin → Trust Levels → Spam, along with the level the watch stops at.
 
 ![On hold](screenshots/on-hold.png)
 
