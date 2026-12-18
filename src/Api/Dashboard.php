@@ -4,6 +4,7 @@ namespace ErnestDefoe\TrustLevels\Api;
 
 use Carbon\Carbon;
 use ErnestDefoe\TrustLevels\Config;
+use ErnestDefoe\TrustLevels\Integration\Extensions;
 use Flarum\Settings\SettingsRepositoryInterface;
 use Illuminate\Database\ConnectionInterface;
 
@@ -17,6 +18,8 @@ class Dashboard
     public function __construct(
         private ConnectionInterface $db,
         private SettingsRepositoryInterface $settings,
+        private Config $config,
+        private Extensions $extensions,
     ) {
     }
 
@@ -34,6 +37,8 @@ class Dashboard
             'lastRun' => $lastRun,
             'lastRunCount' => (int) $this->settings->get(Config::LAST_RUN.'_count'),
             'lastRunSeconds' => (float) $this->settings->get(Config::LAST_RUN.'_seconds'),
+            'waiting' => $this->waiting(),
+            'cleared' => $this->cleared(),
             'stale' => ! $lastRun || Carbon::parse($lastRun)->lt(Carbon::now()->subHours(2)),
         ];
     }
@@ -113,5 +118,48 @@ class Dashboard
             'username' => $r->username,
             'actor' => $r->actor,
         ])->values()->all();
+    }
+
+    /**
+     * New accounts whose posts wait in the approval queue, oldest first: what
+     * the sweep's "held" rule would look at, so it can be judged before it's on.
+     *
+     * @return list<array{id: int, username: string, posts: int, since: string}>
+     */
+    private function waiting(): array
+    {
+        if (! $this->extensions->on('flarum-approval')) {
+            return [];
+        }
+
+        $approved = $this->db->table('posts')->select('user_id')->distinct()
+            ->where('type', 'comment')->where('is_approved', true)->whereNotNull('user_id');
+
+        $oldest = 'min('.$this->db->getQueryGrammar()->wrap('posts.created_at').')';
+
+        return $this->db->table('posts')
+            ->join('users', 'users.id', '=', 'posts.user_id')
+            ->where('posts.type', 'comment')
+            ->where('posts.is_approved', false)
+            ->whereNull('posts.hidden_at')
+            ->whereNotIn('posts.user_id', $approved)
+            ->where('users.trust_level', 0)
+            ->groupBy('users.id', 'users.username')
+            ->orderByRaw($oldest)
+            ->limit(10)
+            ->select(['users.id', 'users.username'])
+            ->selectRaw('count(*) as n, '.$oldest.' as since')
+            ->get()
+            ->map(fn ($r) => ['id' => (int) $r->id, 'username' => $r->username, 'posts' => (int) $r->n, 'since' => Carbon::parse($r->since)->toIso8601String()])
+            ->all();
+    }
+
+    /** @return list<array{username: string, reason: string, status: string, at: string}> the sweep's last 10 */
+    private function cleared(): array
+    {
+        return $this->db->table('trust_sweeps')->orderByDesc('id')->limit(10)
+            ->get(['username', 'reason', 'status', 'created_at'])
+            ->map(fn ($r) => ['username' => $r->username, 'reason' => $r->reason, 'status' => $r->status, 'at' => Carbon::parse($r->created_at)->toIso8601String()])
+            ->all();
     }
 }

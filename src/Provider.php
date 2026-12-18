@@ -14,6 +14,9 @@ class Provider extends AbstractServiceProvider
         $this->container->singleton(Config::class);
         $this->container->singleton(RememberActor::class);
         $this->container->bind(Integration\NewMemberQueue::class, Integration\NoQueue::class);
+        $this->container->bind(Integration\SfsLookup::class, Integration\NoSfs::class);
+        $this->container->bind(Integration\SpammerAction::class, Integration\NoSpammerAction::class);
+        $this->container->bind(Integration\HeldVerdicts::class, Integration\NoVerdicts::class);
     }
 
     public function boot(Tracker $tracker): void

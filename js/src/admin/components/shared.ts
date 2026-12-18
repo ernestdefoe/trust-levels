@@ -66,6 +66,7 @@ export interface Defaults {
   uploads_from: number;
   approval_posts: number;
   spam: Record<string, number>;
+  sweep: Record<string, number>;
   grace_days: number;
 }
 
@@ -94,6 +95,8 @@ export interface Dashboard {
     username: string;
     actor: string | null;
   }[];
+  waiting: { id: number; username: string; posts: number; since: string }[];
+  cleared: { username: string; reason: string; status: string; at: string }[];
   lastRun: string | null;
   lastRunCount: number;
   lastRunSeconds: number;

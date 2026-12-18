@@ -27,6 +27,12 @@ export default function dashboardTab(page: TrustLevelsPage): Mithril.Children {
         {closest(d)}
         {recent(d)}
       </div>
+      {d.waiting.length || d.cleared.length ? (
+        <div className="TrustAdmin-two">
+          {waiting(d)}
+          {cleared(d)}
+        </div>
+      ) : null}
       <p className="TrustAdmin-run">
         <Icon name={d.stale ? 'fas fa-triangle-exclamation' : 'fas fa-circle-check'} />{' '}
         {d.lastRun
@@ -127,6 +133,53 @@ function recent(d: Dashboard): Mithril.Children {
         ))
       ) : (
         <p className="TrustAdmin-empty">{t('dashboard.recent_empty')}</p>
+      )}
+    </section>
+  );
+}
+
+/** New accounts with posts in the approval queue, oldest first. */
+function waiting(d: Dashboard): Mithril.Children {
+  return (
+    <section className="TrustAdmin-box">
+      <h4>{t('dashboard.waiting_title')}</h4>
+      {d.waiting.length ? (
+        d.waiting.map((w) => (
+          <div className="TrustAdmin-row">
+            <div className="TrustAdmin-rowMain">
+              <a href={app.forum.attribute('baseUrl') + '/u/' + encodeURIComponent(w.username)} target="_blank" rel="noopener">
+                {w.username}
+              </a>
+              <em>{t('dashboard.waiting_since', { count: w.posts, time: humanTime(new Date(w.since)) })}</em>
+            </div>
+          </div>
+        ))
+      ) : (
+        <p className="TrustAdmin-empty">{t('dashboard.waiting_empty')}</p>
+      )}
+    </section>
+  );
+}
+
+/** The daily sweep's last clears. */
+function cleared(d: Dashboard): Mithril.Children {
+  return (
+    <section className="TrustAdmin-box">
+      <h4>{t('dashboard.cleared_title')}</h4>
+      {d.cleared.length ? (
+        d.cleared.map((c) => (
+          <div className="TrustAdmin-row">
+            <div className="TrustAdmin-rowMain">
+              {c.username}
+              <em>
+                {humanTime(new Date(c.at))} · {t(`dashboard.cleared_reason.${c.reason}`)}
+              </em>
+            </div>
+            <span className={'TrustAdmin-pill TrustAdmin-pill--' + (c.status === 'cleared' ? 'demoted' : 'silenced')}>{t(`dashboard.cleared_status.${c.status}`)}</span>
+          </div>
+        ))
+      ) : (
+        <p className="TrustAdmin-empty">{t('dashboard.cleared_empty')}</p>
       )}
     </section>
   );

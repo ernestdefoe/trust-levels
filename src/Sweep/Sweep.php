@@ -1,0 +1,231 @@
+<?php
+
+namespace ErnestDefoe\TrustLevels\Sweep;
+
+use Carbon\Carbon;
+use ErnestDefoe\TrustLevels\Access\Exempt;
+use ErnestDefoe\TrustLevels\Config;
+use ErnestDefoe\TrustLevels\Integration\Extensions;
+use ErnestDefoe\TrustLevels\Integration\HeldVerdicts;
+use ErnestDefoe\TrustLevels\Integration\SfsLookup;
+use ErnestDefoe\TrustLevels\Integration\SpammerAction;
+use Flarum\User\User;
+use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\Query\Builder;
+use Psr\Log\LoggerInterface;
+
+/**
+ * The daily clear-out of spam accounts nobody needs to look at.
+ *
+ * Only ever New (level 0) accounts that are not exempt and have never had a
+ * post approved (or, without flarum/approval, never posted visibly), and never
+ * one whose held post AI Helper rated "ham". Two reasons, each off until the
+ * admin turns it on:
+ *
+ *  - sfs:  joined 1-30 days ago and StopForumSpam now lists their email or
+ *          sign-up address at the sweep's own (high) confidence. Catches the
+ *          accounts other forums reported after they signed up here.
+ *  - held: their posts have waited in the approval queue for N days with no
+ *          one approving any of them.
+ *
+ * Clearing is FoF Anti Spam's "Mark as spammer" with the forum's own spammer
+ * actions. Each account is written to trust_sweeps before anything is done to
+ * it, and a dry run lists without writing or touching anything.
+ */
+class Sweep
+{
+    public const KEEP_DAYS = 180;
+
+    private const SFS_FROM_DAYS = 1;
+    private const SFS_TO_DAYS = 30;
+
+    public function __construct(
+        private ConnectionInterface $db,
+        private Config $config,
+        private Exempt $exempt,
+        private Extensions $extensions,
+        private SfsLookup $sfs,
+        private SpammerAction $action,
+        private HeldVerdicts $verdicts,
+        private LoggerInterface $log,
+    ) {
+    }
+
+    /** Whether either part is on. */
+    public function enabled(): bool
+    {
+        return $this->config->sweep('held_days') > 0 || $this->config->sweep('sfs') > 0;
+    }
+
+    /**
+     * @return list<array{userId: int, username: string, reason: string, data: array<string, mixed>, status: string}>
+     */
+    public function run(bool $dryRun = false): array
+    {
+        $now = Carbon::now();
+        $limit = $this->config->sweep('per_run');
+        $found = [];
+
+        if (! $dryRun) {
+            $this->db->table('trust_sweeps')->where('created_at', '<', $now->copy()->subDays(self::KEEP_DAYS))->delete();
+        }
+
+        foreach ($this->held($now, $limit) as $hit) {
+            $found[$hit['user']->id] = $hit;
+        }
+
+        foreach ($this->listed($now, $limit - count($found), array_keys($found)) as $hit) {
+            $found[$hit['user']->id] = $hit;
+        }
+
+        $results = [];
+        foreach ($found as $hit) {
+            $results[] = $this->act($hit['user'], $hit['reason'], $hit['data'], $dryRun || ! $this->action->available());
+        }
+
+        return $results;
+    }
+
+    /**
+     * Accounts whose held posts have waited held_days or more.
+     *
+     * @return list<array{user: User, reason: string, data: array<string, mixed>}>
+     */
+    private function held(Carbon $now, int $limit): array
+    {
+        $days = $this->config->sweep('held_days');
+
+        if ($days <= 0 || $limit <= 0 || ! $this->extensions->on('flarum-approval')) {
+            return [];
+        }
+
+        $rows = $this->db->table('posts')
+            ->where('type', 'comment')
+            ->where('is_approved', false)
+            ->whereNull('hidden_at')
+            ->whereNotNull('user_id')
+            ->whereNotIn('user_id', $this->everApproved())
+            ->groupBy('user_id')
+            ->havingRaw('min(created_at) <= ?', [$now->copy()->subDays($days)])
+            ->orderByRaw('min(created_at)')
+            ->limit($limit)
+            ->selectRaw('user_id, count(*) as n, min(created_at) as oldest')
+            ->get();
+
+        $out = [];
+        foreach ($this->newMembers($rows->pluck('user_id')->all()) as $user) {
+            $row = $rows->firstWhere('user_id', $user->id);
+            $out[] = ['user' => $user, 'reason' => 'held', 'data' => [
+                'posts' => (int) $row->n,
+                'days' => (int) Carbon::parse($row->oldest)->diffInDays($now),
+            ]];
+        }
+
+        return $out;
+    }
+
+    /**
+     * Accounts from the last 30 days StopForumSpam now lists.
+     *
+     * @param int[] $skip
+     * @return list<array{user: User, reason: string, data: array<string, mixed>}>
+     */
+    private function listed(Carbon $now, int $limit, array $skip): array
+    {
+        if ($this->config->sweep('sfs') <= 0 || $limit <= 0) {
+            return [];
+        }
+
+        $ids = $this->db->table('users')
+            ->whereBetween('joined_at', [$now->copy()->subDays(self::SFS_TO_DAYS), $now->copy()->subDays(self::SFS_FROM_DAYS)])
+            ->where('trust_level', 0)
+            ->whereNotIn('id', $this->everApproved())
+            ->when($skip, fn (Builder $q) => $q->whereNotIn('id', $skip))
+            ->orderByDesc('joined_at')
+            ->limit($limit)
+            ->pluck('id')
+            ->all();
+
+        $threshold = $this->config->sweep('sfs_confidence');
+        $out = [];
+
+        foreach ($this->newMembers($ids) as $user) {
+            $result = $this->sfs->check($user);
+
+            if ($result !== null && $result['confidence'] >= $threshold) {
+                $out[] = ['user' => $user, 'reason' => 'sfs', 'data' => $result + ['threshold' => $threshold]];
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * The members among these the sweep may touch: New, not exempt, no "ham".
+     *
+     * @param array<int|string> $ids
+     * @return list<User>
+     */
+    private function newMembers(array $ids): array
+    {
+        $ids = array_map('intval', $ids);
+
+        if (! $ids) {
+            return [];
+        }
+
+        $ham = $this->verdicts->ham($ids);
+
+        return User::query()->whereIn('id', array_diff($ids, $ham))->with('groups')->get()
+            ->filter(fn (User $u) => ! $this->exempt->is($u) && $this->exempt->level($u) === 0)
+            ->values()
+            ->all();
+    }
+
+    /** Members who have ever had a post approved (or, without flarum/approval, a visible post). */
+    private function everApproved(): Builder
+    {
+        $q = $this->db->table('posts')->select('user_id')->distinct()
+            ->where('type', 'comment')
+            ->whereNotNull('user_id');
+
+        return $this->extensions->on('flarum-approval')
+            ? $q->where('is_approved', true)
+            : $q->whereNull('hidden_at');
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     * @return array{userId: int, username: string, reason: string, data: array<string, mixed>, status: string}
+     */
+    private function act(User $user, string $reason, array $data, bool $listOnly): array
+    {
+        $result = ['userId' => (int) $user->id, 'username' => (string) $user->username, 'reason' => $reason, 'data' => $data, 'status' => 'listed'];
+
+        if ($listOnly) {
+            return $result;
+        }
+
+        // Written first, so the record exists even if clearing fails half-way.
+        $id = $this->db->table('trust_sweeps')->insertGetId([
+            'user_id' => $user->id,
+            'username' => mb_substr((string) $user->username, 0, 100),
+            'reason' => $reason,
+            'status' => 'clearing',
+            'data' => json_encode($data),
+            'created_at' => Carbon::now(),
+        ]);
+
+        try {
+            $this->action->clear($user);
+            $result['status'] = 'cleared';
+        } catch (\Throwable $e) {
+            $this->log->warning("[trust-levels] sweep could not clear user {$user->id}: {$e->getMessage()}");
+            $result['status'] = 'failed';
+        }
+
+        $this->db->table('trust_sweeps')->where('id', $id)->update(['status' => $result['status']]);
+
+        return $result;
+    }
+}

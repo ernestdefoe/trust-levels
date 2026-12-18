@@ -36,7 +36,8 @@
     "conflict": {
         "ernestdefoe/buzz": "<1.1.8",
         "ernestdefoe/gatehouse": "<1.5.2",
-        "ernestdefoe/docket": "<1.5.0"
+        "ernestdefoe/docket": "<1.5.0",
+        "ernestdefoe/ai-helper": "<0.17.0"
     },
     "autoload": {
         "psr-4": {
@@ -72,6 +73,8 @@
                 "ernestdefoe/ladder",
                 "ernestdefoe/buzz",
                 "ernestdefoe/onramp",
+                "fof/anti-spam",
+                "ernestdefoe/ai-helper",
                 "fof/polls",
                 "fof/reactions",
                 "fof/user-bio"
@@ -90,7 +93,8 @@
         "flarum/phpstan": "^2.0",
         "flarum/suspend": "^2.0",
         "flarum/tags": "^2.0",
-        "flarum/testing": "^2.0"
+        "flarum/testing": "^2.0",
+        "fof/anti-spam": "^2.0.4"
     },
     "suggest": {
         "flarum/likes": "Likes given and received count toward levels",
@@ -105,6 +109,8 @@
         "fof/reactions": "Members on hold can't react",
         "fof/user-bio": "Members on hold can't edit their bio",
         "ernestdefoe/docket": "Crowd moderation weighs each reporter by level",
+        "fof/anti-spam": "The daily sweep clears spam accounts with Mark as spammer and rechecks new accounts with StopForumSpam",
+        "ernestdefoe/ai-helper": "Accounts whose held post AI Helper rated a real person are never auto-cleared",
         "ernestdefoe/gatehouse": "A new member put on hold goes back to the approval queue",
         "ernestdefoe/sleuth": "A member linked to a banned account stays New",
         "ernestdefoe/ladder": "Ranks members see, kept apart from trust levels",

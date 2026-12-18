@@ -16,6 +16,7 @@ use ErnestDefoe\TrustLevels\Access\GlobalTrustPolicy;
 use ErnestDefoe\TrustLevels\Access\TrustPolicy;
 use ErnestDefoe\TrustLevels\Api;
 use ErnestDefoe\TrustLevels\Console\EvaluateCommand;
+use ErnestDefoe\TrustLevels\Console\SweepCommand;
 use ErnestDefoe\TrustLevels\Http\RememberActor;
 use ErnestDefoe\TrustLevels\InheritPermissions;
 use ErnestDefoe\TrustLevels\Integration\Optional;
@@ -112,7 +113,11 @@ return [
         })
         ->schedule(EvaluateCommand::class, function (Event $event): void {
             $event->dailyAt('03:17')->withoutOverlapping();
-        }, ['--all']),
+        }, ['--all'])
+        ->command(SweepCommand::class)
+        ->schedule(SweepCommand::class, function (Event $event): void {
+            $event->dailyAt('04:23')->withoutOverlapping();
+        }),
 
     (new Extend\Conditional())
         ->whenExtensionEnabled('fof-polls', fn () => [
@@ -137,6 +142,12 @@ return [
         ])
         ->whenExtensionEnabled('ernestdefoe-docket', fn () => [
             (new Extend\ServiceProvider())->register(\ErnestDefoe\TrustLevels\Integration\DocketProvider::class),
+        ])
+        ->whenExtensionEnabled('fof-anti-spam', fn () => [
+            (new Extend\ServiceProvider())->register(\ErnestDefoe\TrustLevels\Integration\AntiSpamProvider::class),
+        ])
+        ->whenExtensionEnabled('ernestdefoe-ai-helper', fn () => [
+            (new Extend\ServiceProvider())->register(\ErnestDefoe\TrustLevels\Integration\AiHelperProvider::class),
         ])
         ->whenExtensionEnabled('ernestdefoe-buzz', fn () => Optional::buzz())
         ->whenExtensionEnabled('ernestdefoe-onramp', fn () => Optional::onramp()),

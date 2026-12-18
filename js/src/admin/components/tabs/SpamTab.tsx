@@ -34,6 +34,40 @@ export default function spamTab(page: TrustLevelsPage): Mithril.Children {
       {row('silence_up_to', levelOf('silence_up_to'))}
       {enabled('ernestdefoe-gatehouse') ? row('gatehouse_days') : null}
       {row('drop_flags')}
+      {sweep(page)}
     </div>
   );
+}
+
+/** The daily clear-out: StopForumSpam rechecks and posts left waiting for approval. */
+function sweep(page: TrustLevelsPage): Mithril.Children {
+  const d = defaults().sweep;
+  const antiSpam = enabled('fof-anti-spam');
+  const sfsOn = !!page.get(['sweep', 'sfs'], d.sfs);
+  const num = (key: string) => (
+    <div className="Form-group">
+      <label>{t(`spam.sweep.${key}`)}</label>
+      {page.num(['sweep', key], d[key], String(t(`spam.sweep.${key}`)))}
+      <p className="helpText">{t(`spam.sweep.${key}_help`)}</p>
+    </div>
+  );
+
+  return [
+    <h3>{t('spam.sweep.title')}</h3>,
+    <p className="helpText">{t('spam.sweep.intro')}</p>,
+    !antiSpam ? (
+      <Alert type="warning" dismissible={false}>
+        {t('spam.sweep.needs_antispam')}
+      </Alert>
+    ) : null,
+    enabled('flarum-approval') ? num('held_days') : null,
+    <div className="Form-group">
+      <label className="checkbox">
+        <input type="checkbox" checked={sfsOn} disabled={!antiSpam} onchange={(e: Event) => page.set(['sweep', 'sfs'], (e.target as HTMLInputElement).checked ? 1 : 0)} />
+        {t('spam.sweep.sfs')}
+      </label>
+      <p className="helpText">{t('spam.sweep.sfs_help')}</p>
+    </div>,
+    sfsOn ? num('sfs_confidence') : null,
+  ];
 }

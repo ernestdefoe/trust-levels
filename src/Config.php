@@ -54,6 +54,8 @@ class Config
         'uploads_from' => 2,
         'approval_posts' => 2,
         'spam' => ['flags' => 3, 'flagger_level' => 2, 'silence_up_to' => 1, 'gatehouse_days' => 7, 'drop_flags' => 3],
+        // Daily clear-out of spam accounts (Sweep). Both parts off until the admin turns them on.
+        'sweep' => ['sfs' => 0, 'sfs_confidence' => 90, 'held_days' => 0, 'per_run' => 50],
         'grace_days' => 14,
         'buzz' => false,
         'exempt_groups' => [],
@@ -125,6 +127,14 @@ class Config
             $out['spam'][$key] = self::int($stored['spam'][$key] ?? $default, $default);
         }
 
+        foreach ($d['sweep'] as $key => $default) {
+            $out['sweep'][$key] = self::int($stored['sweep'][$key] ?? $default, $default);
+        }
+
+        $out['sweep']['sfs'] = min(1, $out['sweep']['sfs']);
+        $out['sweep']['sfs_confidence'] = max(1, min(100, $out['sweep']['sfs_confidence']));
+        $out['sweep']['per_run'] = max(1, min(200, $out['sweep']['per_run']));
+
         $out['buzz'] = (bool) ($stored['buzz'] ?? false);
         $out['exempt_groups'] = array_values(array_map('intval', array_filter((array) ($stored['exempt_groups'] ?? []))));
 
@@ -166,6 +176,11 @@ class Config
     public function spam(string $key): int
     {
         return $this->all()['spam'][$key];
+    }
+
+    public function sweep(string $key): int
+    {
+        return $this->all()['sweep'][$key];
     }
 
     public function get(string $key): mixed
