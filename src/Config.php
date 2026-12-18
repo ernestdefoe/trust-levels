@@ -127,16 +127,25 @@ class Config
             $out['spam'][$key] = self::int($stored['spam'][$key] ?? $default, $default);
         }
 
-        foreach ($d['sweep'] as $key => $default) {
-            $out['sweep'][$key] = self::int($stored['sweep'][$key] ?? $default, $default);
-        }
-
-        $out['sweep']['sfs'] = min(1, $out['sweep']['sfs']);
-        $out['sweep']['sfs_confidence'] = max(1, min(100, $out['sweep']['sfs_confidence']));
-        $out['sweep']['per_run'] = max(1, min(200, $out['sweep']['per_run']));
+        $out['sweep'] = self::cleanSweep((array) ($stored['sweep'] ?? []));
 
         $out['buzz'] = (bool) ($stored['buzz'] ?? false);
         $out['exempt_groups'] = array_values(array_map('intval', array_filter((array) ($stored['exempt_groups'] ?? []))));
+
+        return $out;
+    }
+
+    /** @return array<string, int> */
+    private static function cleanSweep(array $stored): array
+    {
+        $out = [];
+        foreach (self::DEFAULTS['sweep'] as $key => $default) {
+            $out[$key] = self::int($stored[$key] ?? $default, $default);
+        }
+
+        $out['sfs'] = min(1, $out['sfs']);
+        $out['sfs_confidence'] = max(1, min(100, $out['sfs_confidence']));
+        $out['per_run'] = max(1, min(200, $out['per_run']));
 
         return $out;
     }

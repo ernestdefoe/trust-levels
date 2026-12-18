@@ -99,17 +99,15 @@ class Sweep
             return [];
         }
 
-        $rows = $this->db->table('posts')
-            ->where('type', 'comment')
-            ->where('is_approved', false)
-            ->whereNull('hidden_at')
-            ->whereNotNull('user_id')
-            ->whereNotIn('user_id', $this->everApproved())
-            ->groupBy('user_id')
-            ->havingRaw('min(created_at) <= ?', [$now->copy()->subDays($days)])
-            ->orderByRaw('min(created_at)')
+        $oldest = 'min('.$this->db->getQueryGrammar()->wrap('posts.created_at').')';
+
+        $rows = $this->heldPosts()
+            ->groupBy('posts.user_id')
+            ->havingRaw($oldest.' <= ?', [$now->copy()->subDays($days)])
+            ->orderByRaw($oldest)
             ->limit($limit)
-            ->selectRaw('user_id, count(*) as n, min(created_at) as oldest')
+            ->select('posts.user_id')
+            ->selectRaw('count(*) as n, '.$oldest.' as oldest')
             ->get();
 
         $out = [];
@@ -139,7 +137,7 @@ class Sweep
         $ids = $this->db->table('users')
             ->whereBetween('joined_at', [$now->copy()->subDays(self::SFS_TO_DAYS), $now->copy()->subDays(self::SFS_FROM_DAYS)])
             ->where('trust_level', 0)
-            ->whereNotIn('id', $this->everApproved())
+            ->whereNotExists($this->approvedPostBy('users.id'))
             ->when($skip, fn (Builder $q) => $q->whereNotIn('id', $skip))
             ->orderByDesc('joined_at')
             ->limit($limit)
@@ -182,16 +180,42 @@ class Sweep
             ->all();
     }
 
-    /** Members who have ever had a post approved (or, without flarum/approval, a visible post). */
-    private function everApproved(): Builder
+    /**
+     * Held comment posts by members who have never had one approved, the
+     * "waiting" both the sweep and the dashboard look at.
+     */
+    public function heldPosts(): Builder
     {
-        $q = $this->db->table('posts')->select('user_id')->distinct()
-            ->where('type', 'comment')
-            ->whereNotNull('user_id');
+        return $this->db->table('posts')
+            ->where('posts.type', 'comment')
+            ->where('posts.is_approved', false)
+            ->whereNull('posts.hidden_at')
+            ->whereNotNull('posts.user_id')
+            ->whereNotExists($this->approvedPostBy('posts.user_id'));
+    }
 
-        return $this->extensions->on('flarum-approval')
-            ? $q->where('is_approved', true)
-            : $q->whereNull('hidden_at');
+    /**
+     * "This member has a post approved" (or, without flarum/approval, a visible
+     * post), as a correlated NOT EXISTS on posts.user_id's index.
+     */
+    private function approvedPostBy(string $userColumn): \Closure
+    {
+        $approval = $this->extensions->on('flarum-approval');
+
+        return fn (Builder $q) => $q->selectRaw('1')->from('posts as approved')
+            ->whereColumn('approved.user_id', $userColumn)
+            ->where('approved.type', 'comment')
+            ->when($approval, fn (Builder $q) => $q->where('approved.is_approved', true), fn (Builder $q) => $q->whereNull('approved.hidden_at'));
+    }
+
+    /** Still New with nothing approved, right now: a moderator may have acted since the list was made. */
+    private function stillEligible(User $user): bool
+    {
+        $fresh = User::query()->find($user->id);
+
+        return $fresh
+            && $this->exempt->level($fresh) === 0
+            && ! $this->db->table('users')->where('users.id', $user->id)->whereExists($this->approvedPostBy('users.id'))->exists();
     }
 
     /**
@@ -203,6 +227,12 @@ class Sweep
         $result = ['userId' => (int) $user->id, 'username' => (string) $user->username, 'reason' => $reason, 'data' => $data, 'status' => 'listed'];
 
         if ($listOnly) {
+            return $result;
+        }
+
+        if (! $this->stillEligible($user)) {
+            $result['status'] = 'skipped';
+
             return $result;
         }
 

@@ -16,6 +16,8 @@ use Illuminate\Contracts\Bus\Dispatcher;
  */
 class FofSpammerAction implements SpammerAction
 {
+    private User|null|false $actor = false;
+
     public function __construct(
         private Dispatcher $bus,
         private SettingsRepositoryInterface $settings,
@@ -29,9 +31,17 @@ class FofSpammerAction implements SpammerAction
 
     public function clear(User $user): void
     {
-        $actorId = (int) $this->settings->get(FlagAccount::SETTING);
-        $actor = $actorId ? User::query()->find($actorId) : null;
+        $this->bus->dispatch(new MarkUserAsSpammer($user, ['reportToSfs' => false], $this->actor()));
+    }
 
-        $this->bus->dispatch(new MarkUserAsSpammer($user, ['reportToSfs' => false], $actor));
+    /** FoF's moderation account, looked up once per run. */
+    private function actor(): ?User
+    {
+        if ($this->actor === false) {
+            $id = (int) $this->settings->get(FlagAccount::SETTING);
+            $this->actor = $id ? User::query()->find($id) : null;
+        }
+
+        return $this->actor;
     }
 }

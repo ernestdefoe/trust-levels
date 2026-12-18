@@ -5,6 +5,7 @@ namespace ErnestDefoe\TrustLevels\Api;
 use Carbon\Carbon;
 use ErnestDefoe\TrustLevels\Config;
 use ErnestDefoe\TrustLevels\Integration\Extensions;
+use ErnestDefoe\TrustLevels\Sweep\Sweep;
 use Flarum\Settings\SettingsRepositoryInterface;
 use Illuminate\Database\ConnectionInterface;
 
@@ -18,8 +19,8 @@ class Dashboard
     public function __construct(
         private ConnectionInterface $db,
         private SettingsRepositoryInterface $settings,
-        private Config $config,
         private Extensions $extensions,
+        private Sweep $sweep,
     ) {
     }
 
@@ -132,17 +133,10 @@ class Dashboard
             return [];
         }
 
-        $approved = $this->db->table('posts')->select('user_id')->distinct()
-            ->where('type', 'comment')->where('is_approved', true)->whereNotNull('user_id');
-
         $oldest = 'min('.$this->db->getQueryGrammar()->wrap('posts.created_at').')';
 
-        return $this->db->table('posts')
+        return $this->sweep->heldPosts()
             ->join('users', 'users.id', '=', 'posts.user_id')
-            ->where('posts.type', 'comment')
-            ->where('posts.is_approved', false)
-            ->whereNull('posts.hidden_at')
-            ->whereNotIn('posts.user_id', $approved)
             ->where('users.trust_level', 0)
             ->groupBy('users.id', 'users.username')
             ->orderByRaw($oldest)

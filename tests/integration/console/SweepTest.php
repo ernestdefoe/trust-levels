@@ -169,6 +169,32 @@ class SweepTest extends ConsoleTestCase
     }
 
     #[Test]
+    public function a_post_approved_while_the_sweep_runs_saves_the_account(): void
+    {
+        $this->fakes();
+        $db = $this->database();
+        // The held list is made first, then StopForumSpam is asked: approve seedspam's post in between.
+        $this->app->getContainer()->instance(SfsLookup::class, new class($db) implements SfsLookup {
+            public function __construct(private $db)
+            {
+            }
+
+            public function check(User $user): ?array
+            {
+                $this->db->table('posts')->where('id', 20)->update(['is_approved' => true]);
+
+                return ['confidence' => 0.0, 'fields' => []];
+            }
+        });
+
+        $output = $this->runCommand(['command' => 'trust-levels:sweep']);
+
+        $this->assertStringContainsString('skipped  #2 seedspam', $output);
+        $this->assertContains(2, $this->userIds());
+        $this->assertSame(0, $this->database()->table('trust_sweeps')->count());
+    }
+
+    #[Test]
     public function an_sfs_lookup_that_fails_leaves_the_account_alone(): void
     {
         $this->sfs = [];
