@@ -2,8 +2,8 @@
 
 namespace ErnestDefoe\TrustLevels\Integration;
 
-use FoF\AntiSpam\Api\SfsClient;
 use Flarum\User\User;
+use FoF\AntiSpam\Api\SfsClient;
 
 /**
  * FoF Anti Spam's own StopForumSpam client: its cache, its timeouts, and its

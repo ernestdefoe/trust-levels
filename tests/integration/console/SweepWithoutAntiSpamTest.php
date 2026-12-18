@@ -3,11 +3,7 @@
 namespace ErnestDefoe\TrustLevels\Tests\integration\console;
 
 use Carbon\Carbon;
-use ErnestDefoe\TrustLevels\Integration\HeldVerdicts;
-use ErnestDefoe\TrustLevels\Integration\SfsLookup;
-use ErnestDefoe\TrustLevels\Integration\SpammerAction;
 use Flarum\Discussion\Discussion;
-use Flarum\Group\Group;
 use Flarum\Post\Post;
 use Flarum\Testing\integration\ConsoleTestCase;
 use Flarum\User\User;

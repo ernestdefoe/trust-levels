@@ -7,7 +7,7 @@ use Flarum\Console\AbstractCommand;
 use Symfony\Component\Console\Input\InputOption;
 
 /**
- * php flarum trust-levels:sweep [--dry-run]
+ * php flarum trust-levels:sweep [--dry-run].
  *
  * Daily (scheduled): clears the spam accounts the Spam tab's settings describe.
  * With --dry-run it only lists who it would clear, and changes nothing.

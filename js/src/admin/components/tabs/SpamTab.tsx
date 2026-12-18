@@ -63,7 +63,12 @@ function sweep(page: TrustLevelsPage): Mithril.Children {
     enabled('flarum-approval') ? num('held_days') : null,
     <div className="Form-group">
       <label className="checkbox">
-        <input type="checkbox" checked={sfsOn} disabled={!antiSpam} onchange={(e: Event) => page.set(['sweep', 'sfs'], (e.target as HTMLInputElement).checked ? 1 : 0)} />
+        <input
+          type="checkbox"
+          checked={sfsOn}
+          disabled={!antiSpam}
+          onchange={(e: Event) => page.set(['sweep', 'sfs'], (e.target as HTMLInputElement).checked ? 1 : 0)}
+        />
         {t('spam.sweep.sfs')}
       </label>
       <p className="helpText">{t('spam.sweep.sfs_help')}</p>

@@ -2,10 +2,10 @@
 
 namespace ErnestDefoe\TrustLevels\Integration;
 
-use FoF\AntiSpam\Command\MarkUserAsSpammer;
-use FoF\AntiSpam\ContentFilter\FlagAccount;
 use Flarum\Settings\SettingsRepositoryInterface;
 use Flarum\User\User;
+use FoF\AntiSpam\Command\MarkUserAsSpammer;
+use FoF\AntiSpam\ContentFilter\FlagAccount;
 use Illuminate\Contracts\Bus\Dispatcher;
 
 /**

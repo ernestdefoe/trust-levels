@@ -43,7 +43,7 @@ class SweepTest extends ConsoleTestCase
                 $new(2, 'seedspam', 25),      // held 22 days: cleared
                 $new(3, 'realperson', 30),    // held 25 days, AI rated ham: kept
                 $new(4, 'approvedonce', 60),  // held 25 days but approved before: kept
-                $new(5, 'basicmember', 60, 1),// level 1: kept
+                $new(5, 'basicmember', 60, 1), // level 1: kept
                 $new(7, 'recentheld', 6),     // held 5 days: kept
                 $new(8, 'sfslisted', 10),     // no posts, SFS 95: cleared
                 $new(9, 'sfsweak', 10),       // SFS 60: kept

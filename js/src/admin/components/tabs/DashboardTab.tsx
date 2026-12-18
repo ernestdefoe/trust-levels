@@ -175,7 +175,9 @@ function cleared(d: Dashboard): Mithril.Children {
                 {humanTime(new Date(c.at))} · {t(`dashboard.cleared_reason.${c.reason}`)}
               </em>
             </div>
-            <span className={'TrustAdmin-pill TrustAdmin-pill--' + (c.status === 'cleared' ? 'demoted' : 'silenced')}>{t(`dashboard.cleared_status.${c.status}`)}</span>
+            <span className={'TrustAdmin-pill TrustAdmin-pill--' + (c.status === 'cleared' ? 'demoted' : 'silenced')}>
+              {t(`dashboard.cleared_status.${c.status}`)}
+            </span>
           </div>
         ))
       ) : (
