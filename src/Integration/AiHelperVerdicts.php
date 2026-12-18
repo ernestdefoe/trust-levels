@@ -8,7 +8,7 @@ use Illuminate\Database\ConnectionInterface;
  * AI Helper's spam check (ai_helper_spam_checks: post_id, user_id, verdict).
  * One "ham" on any of a member's posts keeps them from ever being auto-cleared.
  * That table and its post_id / user_id / verdict columns are a documented
- * contract of AI Helper 0.16.3+ (its migration says so); composer.json conflicts
+ * contract of AI Helper 0.17+ (its migration says so); composer.json conflicts
  * with the releases before it.
  */
 class AiHelperVerdicts implements HeldVerdicts

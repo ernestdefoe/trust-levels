@@ -208,13 +208,14 @@ class Sweep
             ->when($approval, fn (Builder $q) => $q->where('approved.is_approved', true), fn (Builder $q) => $q->whereNull('approved.hidden_at'));
     }
 
-    /** Still New with nothing approved, right now: a moderator may have acted since the list was made. */
+    /** Still New, nothing approved and not rated a real person, right now: a moderator or the AI check may have acted since the list was made. */
     private function stillEligible(User $user): bool
     {
         $fresh = User::query()->find($user->id);
 
         return $fresh
             && $this->exempt->level($fresh) === 0
+            && ! $this->verdicts->ham([(int) $user->id])
             && ! $this->db->table('users')->where('users.id', $user->id)->whereExists($this->approvedPostBy('users.id'))->exists();
     }
 

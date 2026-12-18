@@ -195,6 +195,27 @@ class SweepTest extends ConsoleTestCase
     }
 
     #[Test]
+    public function a_ham_verdict_written_while_the_sweep_runs_saves_the_account(): void
+    {
+        $this->fakes();
+        // The ham list is empty when the list is made; the AI rates seedspam "ham" before it is cleared.
+        $verdicts = new class implements HeldVerdicts {
+            public int $calls = 0;
+
+            public function ham(array $userIds): array
+            {
+                return $this->calls++ === 0 ? [] : array_values(array_intersect($userIds, [2, 3]));
+            }
+        };
+        $this->app->getContainer()->instance(HeldVerdicts::class, $verdicts);
+        $output = $this->runCommand(['command' => 'trust-levels:sweep']);
+
+        $this->assertStringContainsString('skipped  #2 seedspam', $output);
+        $this->assertContains(2, $this->userIds());
+        $this->assertSame(0, $this->database()->table('trust_sweeps')->where('user_id', 2)->count());
+    }
+
+    #[Test]
     public function an_sfs_lookup_that_fails_leaves_the_account_alone(): void
     {
         $this->sfs = [];
