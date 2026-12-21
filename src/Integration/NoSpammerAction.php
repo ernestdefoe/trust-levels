@@ -12,7 +12,8 @@ class NoSpammerAction implements SpammerAction
         return false;
     }
 
-    public function clear(User $user): void
+    public function clear(User $user): bool
     {
+        return false;
     }
 }

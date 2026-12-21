@@ -147,6 +147,31 @@ class SweepTest extends ConsoleTestCase
     }
 
     #[Test]
+    public function an_account_fof_keeps_is_recorded_as_marked_not_cleared(): void
+    {
+        $this->setting('fof-anti-spam.actions.deleteUser', '0');
+        $this->fakes();
+
+        $this->runCommand(['command' => 'trust-levels:sweep']);
+
+        $this->assertContains(2, $this->userIds());
+        $this->assertSame(['marked', 'marked'], $this->database()->table('trust_sweeps')->orderBy('user_id')->pluck('status')->all());
+    }
+
+    #[Test]
+    public function a_moderation_account_that_cannot_delete_falls_back_to_an_admin(): void
+    {
+        // FoF's moderation account set to a plain member (user 3 is kept by the sweep).
+        $this->setting(\FoF\AntiSpam\ContentFilter\FlagAccount::SETTING, '3');
+        $this->fakes();
+
+        $this->runCommand(['command' => 'trust-levels:sweep']);
+
+        $this->assertNotContains(2, $this->userIds());
+        $this->assertSame(['cleared', 'cleared'], $this->database()->table('trust_sweeps')->orderBy('user_id')->pluck('status')->all());
+    }
+
+    #[Test]
     public function the_record_is_written_before_clearing_so_a_failure_is_still_logged(): void
     {
         $this->fakes();
@@ -156,7 +181,7 @@ class SweepTest extends ConsoleTestCase
                 return true;
             }
 
-            public function clear(User $user): void
+            public function clear(User $user): bool
             {
                 throw new \RuntimeException('boom');
             }
