@@ -304,7 +304,7 @@ ernestdefoe-trust-levels:
         title: Sign-up email check
         intro: "Spam bots often sign up with addresses on their own catch-all domains: dozens of domains behind one mail server. They pass StopForumSpam and even click the confirmation link, so the mail server is what gives them away. Checked when an account is created, never when staff add a member. Each domain is looked up once a day; if the lookup fails, the sign-up goes through."
         mx: "Refuse addresses that can't receive mail"
-        mx_help: "The address's domain must exist and have a mail server (or an address that takes mail). Typos like gmial.com are caught too, and the member is asked to check the address."
+        mx_help: "The address's domain must exist and have a mail server (or an address that takes mail). A mistyped ending like gmail.con is caught too, and the member is asked to check the address (a typo domain someone has parked, such as gmial.com, still counts as taking mail)."
         blocked: "Blocked domains and mail servers"
         blocked_help: "One per line or comma. A domain refuses its addresses and those of any domain under it; a mail server refuses every domain that uses it. Starts with mail.testitesti.top, the server behind a ring of gambling domains."
         words: "Refuse domains containing"
