@@ -9,5 +9,6 @@ interface SpammerAction
 {
     public function available(): bool;
 
-    public function clear(User $user): void;
+    /** Runs it; true when the account is gone afterwards (false: kept, as the forum's spammer actions are set). */
+    public function clear(User $user): bool;
 }

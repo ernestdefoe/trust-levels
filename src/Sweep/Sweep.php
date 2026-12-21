@@ -248,8 +248,9 @@ class Sweep
         ]);
 
         try {
-            $this->action->clear($user);
-            $result['status'] = 'cleared';
+            // "cleared" only when the account is really gone; "marked" when FoF Anti Spam ran
+            // but kept it (its Spammer actions don't delete accounts, or weren't allowed to).
+            $result['status'] = $this->action->clear($user) ? 'cleared' : 'marked';
         } catch (\Throwable $e) {
             $this->log->warning("[trust-levels] sweep could not clear user {$user->id}: {$e->getMessage()}");
             $result['status'] = 'failed';

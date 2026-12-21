@@ -183,6 +183,7 @@ ernestdefoe-trust-levels:
       cleared_status:
         clearing: Clearing
         cleared: Cleared
+        marked: Marked as spammer, account kept
         failed: Failed
       reason:
         placed: placed from earlier activity
