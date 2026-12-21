@@ -237,6 +237,11 @@ class Sweep
             return $result;
         }
 
+        // Who clears, named in the record (the audit trail): FoF's moderation account or an admin.
+        $by = $this->action->actor();
+        $data['by'] = $by ? ['id' => (int) $by->id, 'username' => (string) $by->username] : null;
+        $result['data'] = $data;
+
         // Written first, so the record exists even if clearing fails half-way.
         $id = $this->db->table('trust_sweeps')->insertGetId([
             'user_id' => $user->id,

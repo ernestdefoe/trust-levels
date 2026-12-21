@@ -40,7 +40,8 @@ class SweepCommand extends AbstractCommand
             $why = $r['reason'] === 'held'
                 ? "held: {$r['data']['posts']} post(s), oldest {$r['data']['days']} days"
                 : 'sfs: '.implode(', ', array_map(fn ($k, $v) => "$k {$v}%", array_keys($r['data']['fields']), $r['data']['fields']));
-            $this->info(sprintf('%-8s #%d %s (%s)', $r['status'], $r['userId'], $r['username'], $why));
+            $by = isset($r['data']['by']['username']) ? ' by '.$r['data']['by']['username'] : '';
+            $this->info(sprintf('%-8s #%d %s (%s)%s', $r['status'], $r['userId'], $r['username'], $why, $by));
         }
 
         $this->info($dry ? 'Dry run: nothing was changed.' : 'Done.');
