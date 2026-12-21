@@ -310,6 +310,8 @@ ernestdefoe-trust-levels:
         blocked_help: "One per line or comma. A domain refuses its addresses and those of any domain under it; a mail server refuses every domain that uses it. Starts with mail.testitesti.top, the server behind a ring of gambling domains."
         words: "Refuse domains containing"
         words_help: "Words that mark gambling or similar domains, one per line or comma. Any address whose domain contains one is refused. Keep them specific: a short word like \"bet\" would also match alphabet.com."
+        allowed: "Always allow"
+        allowed_help: "Domains that are never refused, one per line or comma, including any domain under them. This beats both lists above: add a real provider here if a word catches it by mistake (spinsoft.de, abetting.org). Refusals and the word or server that caused them are written to the forum's log."
     integrations:
       on: "on"
       off: "not installed or off"

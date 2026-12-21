@@ -141,6 +141,28 @@ class SignupCheckTest extends TestCase
         $this->assertSame(201, $this->signUp('ring-one.example')[0], 'the default server was replaced');
     }
 
+    #[Test]
+    public function the_always_allow_list_beats_the_words_and_the_blocked_list(): void
+    {
+        $this->setting(Config::KEY, json_encode(['signup' => ['allowed' => "spinsoft.de, abetting.org\nring-one.example"]]));
+
+        $this->assertSame(201, $this->signUp('spinsoft.de')[0], 'word "spins"');
+        $this->assertSame(201, $this->signUp('mail.abetting.org')[0], 'word "betting", under an allowed domain');
+        $this->assertSame(201, $this->signUp('ring-one.example')[0], 'behind the blocked mail server');
+        $this->assertSame(422, $this->signUp('ohmyspins.example')[0], 'not on the list');
+        $this->assertSame([], array_values(array_diff(FakeResolver::$calls, ['ohmyspins.example'])), 'allowed domains are not looked up');
+    }
+
+    #[Test]
+    public function the_member_never_sees_the_matched_word(): void
+    {
+        [$status, $body] = $this->signUp('ohmyspins.example');
+
+        $this->assertSame(422, $status);
+        $this->assertStringNotContainsString('spins"', stripslashes($body));
+        $this->assertStringNotContainsString('gambling', $body);
+    }
+
     // ---- the DNS client's parser ------------------------------------------------
 
     /** A reply to $query with these answer records (type, rdata), name compression pointing at the question. */

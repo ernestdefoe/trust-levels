@@ -66,6 +66,8 @@ class Config
             'mx' => 1,
             'blocked' => 'mail.testitesti.top',
             'words' => 'casino, poker, roulette, jackpot, sportsbook, betting, slots, spins',
+            // Always let through: beats the words and the blocked list (spinsoft.de, abetting.org).
+            'allowed' => '',
         ],
         'watch' => ['below' => 2, 'edits' => 1, 'profiles' => 1, 'review' => 1, 'review_hold' => 1, 'review_confidence' => 85],
         'grace_days' => 14,
@@ -164,7 +166,7 @@ class Config
         return $out;
     }
 
-    /** @return array{mx: int, blocked: string[], words: string[]} */
+    /** @return array{mx: int, blocked: string[], words: string[], allowed: string[]} */
     private static function cleanSignup(array $stored): array
     {
         $d = self::DEFAULTS['signup'];
@@ -176,7 +178,7 @@ class Config
             return array_slice(array_values(array_unique(array_filter($items, fn ($i) => strlen($i) >= 3))), 0, 200);
         };
 
-        return ['mx' => min(1, self::int($stored['mx'] ?? $d['mx'], $d['mx'])), 'blocked' => $list('blocked'), 'words' => $list('words')];
+        return ['mx' => min(1, self::int($stored['mx'] ?? $d['mx'], $d['mx'])), 'blocked' => $list('blocked'), 'words' => $list('words'), 'allowed' => $list('allowed')];
     }
 
     /** @return array<string, int> */

@@ -51,9 +51,18 @@ class SignupCheck
         }
     }
 
-    /** Why this domain is refused, or null. */
+    /**
+     * Why this domain is refused, or null. The reason (with the matched word or
+     * server) goes to the log for the admin; the member only sees that the
+     * domain isn't accepted.
+     */
     public function refusal(string $domain): ?string
     {
+        // The admin's "always allow" list beats every other rule.
+        if (self::matches($domain, $this->config->signupList('allowed'))) {
+            return null;
+        }
+
         $words = $this->config->signupList('words');
         $blocked = $this->config->signupList('blocked');
 

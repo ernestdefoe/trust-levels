@@ -156,7 +156,7 @@ function review(page: TrustLevelsPage, below: number): Mithril.Children {
 /** Sign-up email check: the domain must take mail, and not be on the admin's lists. */
 function signup(page: TrustLevelsPage): Mithril.Children {
   const d = defaults().signup;
-  const list = (key: 'blocked' | 'words') => (
+  const list = (key: 'blocked' | 'words' | 'allowed') => (
     <div className="Form-group">
       <label for={`TrustAdmin-signup-${key}`}>{t(`spam.signup.${key}`)}</label>
       <textarea
@@ -186,5 +186,6 @@ function signup(page: TrustLevelsPage): Mithril.Children {
     </div>,
     list('blocked'),
     list('words'),
+    list('allowed'),
   ];
 }
