@@ -168,7 +168,10 @@ class SweepTest extends ConsoleTestCase
         $this->runCommand(['command' => 'trust-levels:sweep']);
 
         $this->assertNotContains(2, $this->userIds());
-        $this->assertSame(['cleared', 'cleared'], $this->database()->table('trust_sweeps')->orderBy('user_id')->pluck('status')->all());
+        $rows = $this->database()->table('trust_sweeps')->orderBy('user_id')->get();
+        $this->assertSame(['cleared', 'cleared'], $rows->pluck('status')->all());
+        // The record names who cleared: the first admin, not the member set as FoF's account.
+        $this->assertSame(1, json_decode($rows[0]->data, true)['by']['id']);
     }
 
     #[Test]
@@ -184,6 +187,11 @@ class SweepTest extends ConsoleTestCase
             public function clear(User $user): bool
             {
                 throw new \RuntimeException('boom');
+            }
+
+            public function actor(): ?User
+            {
+                return null;
             }
         });
 

@@ -11,4 +11,7 @@ interface SpammerAction
 
     /** Runs it; true when the account is gone afterwards (false: kept, as the forum's spammer actions are set). */
     public function clear(User $user): bool;
+
+    /** The account the clearing acts as, for the record (null: none). */
+    public function actor(): ?User;
 }

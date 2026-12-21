@@ -41,7 +41,7 @@ class FofSpammerAction implements SpammerAction
     }
 
     /** Who clears, looked up once per run (see the class comment). */
-    private function actor(): ?User
+    public function actor(): ?User
     {
         if ($this->actor === false) {
             $id = (int) $this->settings->get(FlagAccount::SETTING);

@@ -16,4 +16,9 @@ class NoSpammerAction implements SpammerAction
     {
         return false;
     }
+
+    public function actor(): ?User
+    {
+        return null;
+    }
 }
