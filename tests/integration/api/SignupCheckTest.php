@@ -52,6 +52,14 @@ class SignupCheckTest extends TestCase
         return [$response->getStatusCode(), (string) $response->getBody()];
     }
 
+    /** The translated message, or its key where no English pack is installed (local test forums). */
+    private function assertMessage(string $body, string $key, string $text): void
+    {
+        $detail = (string) (json_decode($body, true)['errors'][0]['detail'] ?? '');
+
+        $this->assertTrue($detail === "ernestdefoe-trust-levels.api.signup.$key" || str_contains($detail, $text), $detail);
+    }
+
     private function users(): int
     {
         return $this->database()->table('users')->count();
@@ -64,7 +72,7 @@ class SignupCheckTest extends TestCase
         [$status, $body] = $this->signUp('no-mail.example');
 
         $this->assertSame(422, $status);
-        $this->assertStringContainsString('ernestdefoe-trust-levels.api.signup.unreachable', $body);
+        $this->assertMessage($body, 'unreachable', "couldn't find a mail server for no-mail.example");
         $this->assertStringContainsString('/data/attributes/email', stripslashes($body));
         $this->assertSame($before, $this->users());
     }
@@ -75,7 +83,7 @@ class SignupCheckTest extends TestCase
         [$status, $body] = $this->signUp('ring-one.example');
 
         $this->assertSame(422, $status);
-        $this->assertStringContainsString('ernestdefoe-trust-levels.api.signup.blocked', $body);
+        $this->assertMessage($body, 'blocked', "can't accept sign-ups from ring-one.example");
     }
 
     #[Test]
