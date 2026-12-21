@@ -68,6 +68,7 @@ export interface Defaults {
   spam: Record<string, number>;
   sweep: Record<string, number>;
   watch: Record<string, number>;
+  signup: { mx: number; blocked: string; words: string };
   grace_days: number;
 }
 

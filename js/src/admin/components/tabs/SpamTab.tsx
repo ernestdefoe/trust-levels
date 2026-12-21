@@ -34,6 +34,7 @@ export default function spamTab(page: TrustLevelsPage): Mithril.Children {
       {row('silence_up_to', levelOf('silence_up_to'))}
       {enabled('ernestdefoe-gatehouse') ? row('gatehouse_days') : null}
       {row('drop_flags')}
+      {signup(page)}
       {watch(page)}
       {sweep(page)}
     </div>
@@ -149,5 +150,41 @@ function review(page: TrustLevelsPage, below: number): Mithril.Children {
       </div>
     ) : null,
     on ? watchCheck(page, 'review_hold') : null,
+  ];
+}
+
+/** Sign-up email check: the domain must take mail, and not be on the admin's lists. */
+function signup(page: TrustLevelsPage): Mithril.Children {
+  const d = defaults().signup;
+  const list = (key: 'blocked' | 'words') => (
+    <div className="Form-group">
+      <label for={`TrustAdmin-signup-${key}`}>{t(`spam.signup.${key}`)}</label>
+      <textarea
+        id={`TrustAdmin-signup-${key}`}
+        className="FormControl TrustAdmin-list"
+        rows={3}
+        value={page.get(['signup', key], d[key])}
+        oninput={(e: InputEvent) => page.set(['signup', key], (e.target as HTMLTextAreaElement).value)}
+      />
+      <p className="helpText">{t(`spam.signup.${key}_help`)}</p>
+    </div>
+  );
+
+  return [
+    <h3>{t('spam.signup.title')}</h3>,
+    <p className="helpText">{t('spam.signup.intro')}</p>,
+    <div className="Form-group">
+      <label className="checkbox">
+        <input
+          type="checkbox"
+          checked={!!page.get(['signup', 'mx'], d.mx)}
+          onchange={(e: Event) => page.set(['signup', 'mx'], (e.target as HTMLInputElement).checked ? 1 : 0)}
+        />
+        {t('spam.signup.mx')}
+      </label>
+      <p className="helpText">{t('spam.signup.mx_help')}</p>
+    </div>,
+    list('blocked'),
+    list('words'),
   ];
 }

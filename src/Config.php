@@ -60,6 +60,13 @@ class Config
         // adds a link goes back to approval, profile fields refuse links, and reaching
         // `below` gets one AI review of recent posts (only while AI Helper's spam check is on).
         // `review_hold` 1 = a spam verdict keeps them at their level, on hold, and flags; 0 = it only flags.
+        // Sign-up email check (SignupCheck): refuse addresses whose domain takes no mail, and
+        // domains or mail servers on the admin's list (one entry per line or comma).
+        'signup' => [
+            'mx' => 1,
+            'blocked' => 'mail.testitesti.top',
+            'words' => 'casino, poker, roulette, jackpot, sportsbook, betting, slots, spins',
+        ],
         'watch' => ['below' => 2, 'edits' => 1, 'profiles' => 1, 'review' => 1, 'review_hold' => 1, 'review_confidence' => 85],
         'grace_days' => 14,
         'buzz' => false,
@@ -134,6 +141,7 @@ class Config
 
         $out['sweep'] = self::cleanSweep((array) ($stored['sweep'] ?? []));
         $out['watch'] = self::cleanWatch((array) ($stored['watch'] ?? []));
+        $out['signup'] = self::cleanSignup((array) ($stored['signup'] ?? []));
 
         $out['buzz'] = (bool) ($stored['buzz'] ?? false);
         $out['exempt_groups'] = array_values(array_map('intval', array_filter((array) ($stored['exempt_groups'] ?? []))));
@@ -154,6 +162,21 @@ class Config
         $out['per_run'] = max(1, min(200, $out['per_run']));
 
         return $out;
+    }
+
+    /** @return array{mx: int, blocked: string[], words: string[]} */
+    private static function cleanSignup(array $stored): array
+    {
+        $d = self::DEFAULTS['signup'];
+        $list = function (string $key) use ($stored, $d): array {
+            $raw = array_key_exists($key, $stored) && is_string($stored[$key]) ? $stored[$key] : $d[$key];
+            $items = preg_split('/[\s,]+/', strtolower($raw)) ?: [];
+            $items = array_map(fn ($i) => trim(preg_replace('/[^a-z0-9.-]/', '', $i) ?? '', '.'), $items);
+
+            return array_slice(array_values(array_unique(array_filter($items, fn ($i) => strlen($i) >= 3))), 0, 200);
+        };
+
+        return ['mx' => min(1, self::int($stored['mx'] ?? $d['mx'], $d['mx'])), 'blocked' => $list('blocked'), 'words' => $list('words')];
     }
 
     /** @return array<string, int> */
@@ -213,6 +236,17 @@ class Config
     public function sweep(string $key): int
     {
         return $this->all()['sweep'][$key];
+    }
+
+    public function signup(string $key): int
+    {
+        return $this->all()['signup'][$key];
+    }
+
+    /** @return string[] */
+    public function signupList(string $key): array
+    {
+        return $this->all()['signup'][$key];
     }
 
     public function watch(string $key): int

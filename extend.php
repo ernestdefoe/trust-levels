@@ -108,6 +108,7 @@ return [
         ->listen(SettingsSaving::class, ValidateSettings::class)
         // Late-link watch: links in the bio and nickname (from the attributes sent; Masquerade below) and the review on reaching links.
         ->listen(UserSaving::class, [ProfileWatch::class, 'userSaving'])
+        ->listen(UserSaving::class, [\ErnestDefoe\TrustLevels\Signup\SignupCheck::class, 'userSaving'])
         ->listen(LevelChanged::class, PromotionReview::class),
 
     (new Extend\Notification())
