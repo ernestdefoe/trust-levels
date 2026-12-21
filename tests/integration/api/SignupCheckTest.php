@@ -89,7 +89,8 @@ class SignupCheckTest extends TestCase
     #[Test]
     public function real_domains_and_a_failed_lookup_go_through(): void
     {
-        [$s, $b] = $this->signUp('gmail.example'); $this->assertSame(201, $s, $b);
+        [$s, $b] = $this->signUp('gmail.example');
+        $this->assertSame(201, $s, $b);
         $this->assertSame(201, $this->signUp('dns-down.example')[0], 'fail open');
     }
 
