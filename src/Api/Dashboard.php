@@ -40,6 +40,8 @@ class Dashboard
             'lastRunSeconds' => (float) $this->settings->get(Config::LAST_RUN.'_seconds'),
             'waiting' => $this->waiting(),
             'cleared' => $this->cleared(),
+            'lastSweep' => json_decode((string) $this->settings->get(Config::LAST_SWEEP), true) ?: null,
+            'sweepOn' => $this->sweep->enabled(),
             'stale' => ! $lastRun || Carbon::parse($lastRun)->lt(Carbon::now()->subHours(2)),
         ];
     }

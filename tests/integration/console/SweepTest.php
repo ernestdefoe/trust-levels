@@ -118,6 +118,7 @@ class SweepTest extends ConsoleTestCase
         $this->assertStringContainsString('Dry run: nothing was changed.', $output);
         $this->assertSame($before, $this->userIds());
         $this->assertSame(0, $this->database()->table('trust_sweeps')->count());
+        $this->assertNull($this->database()->table('settings')->where('key', 'ernestdefoe-trust-levels.last_sweep')->value('value'), 'a dry run leaves no stamp');
     }
 
     #[Test]
@@ -172,6 +173,26 @@ class SweepTest extends ConsoleTestCase
         $this->assertSame(['cleared', 'cleared'], $rows->pluck('status')->all());
         // The record names who cleared: the first admin, not the member set as FoF's account.
         $this->assertSame(1, json_decode($rows[0]->data, true)['by']['id']);
+    }
+
+    #[Test]
+    public function every_real_run_leaves_a_stamp_even_an_empty_one(): void
+    {
+        $this->fakes();
+        $this->runCommand(['command' => 'trust-levels:sweep']);
+
+        $stamp = json_decode((string) $this->database()->table('settings')->where('key', 'ernestdefoe-trust-levels.last_sweep')->value('value'), true);
+        $this->assertSame(2, $stamp['found']);
+        $this->assertSame(2, $stamp['cleared']);
+        $this->assertSame(0, $stamp['marked']);
+        $this->assertGreaterThanOrEqual(2, $stamp['looked']);
+        $this->assertNotEmpty($stamp['at']);
+
+        // Nobody left to clear: the next run still says it ran.
+        $this->runCommand(['command' => 'trust-levels:sweep']);
+        $again = json_decode((string) $this->database()->table('settings')->where('key', 'ernestdefoe-trust-levels.last_sweep')->value('value'), true);
+        $this->assertSame(0, $again['found']);
+        $this->assertSame(0, $again['cleared']);
     }
 
     #[Test]
@@ -284,5 +305,7 @@ class SweepTest extends ConsoleTestCase
         // Still waiting: New, never approved. The level-1 member and the once-approved one are not listed.
         $this->assertSame(['realperson', 'recentheld'], array_column($data['waiting'], 'username'));
         $this->assertSame(['sfslisted', 'seedspam'], array_column($data['cleared'], 'username'));
+        $this->assertTrue($data['sweepOn']);
+        $this->assertSame(2, $data['lastSweep']['cleared']);
     }
 }

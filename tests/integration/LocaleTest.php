@@ -99,7 +99,7 @@ class LocaleTest extends TestCase
         }
 
         foreach (array_unique($keys) as $key) {
-            if (! str_ends_with($key, '.') && ! in_array($key, ['manage', 'bypassLimits', 'config', 'installed_at', 'last_run', 'totals', 'run', 'reach'], true)) {
+            if (! str_ends_with($key, '.') && ! in_array($key, ['manage', 'bypassLimits', 'config', 'installed_at', 'last_run', 'last_sweep', 'totals', 'run', 'reach'], true)) {
                 $this->t($key, ['{level}' => 'Basic', '{max}' => 1, '{over}' => 1, '{user}' => 'Ana', '{url}' => 'x']);
             }
         }

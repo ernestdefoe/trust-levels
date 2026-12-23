@@ -99,6 +99,8 @@ export interface Dashboard {
   }[];
   waiting: { id: number; username: string; posts: number; since: string }[];
   cleared: { username: string; reason: string; status: string; at: string }[];
+  lastSweep: { at: string; looked: number; found: number; cleared: number; marked: number; failed: number; skipped: number } | null;
+  sweepOn: boolean;
   lastRun: string | null;
   lastRunCount: number;
   lastRunSeconds: number;

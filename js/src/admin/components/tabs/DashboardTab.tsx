@@ -166,6 +166,7 @@ function cleared(d: Dashboard): Mithril.Children {
   return (
     <section className="TrustAdmin-box">
       <h4>{t('dashboard.cleared_title')}</h4>
+      {lastSweep(d)}
       {d.cleared.length ? (
         d.cleared.map((c) => (
           <div className="TrustAdmin-row">
@@ -184,5 +185,20 @@ function cleared(d: Dashboard): Mithril.Children {
         <p className="TrustAdmin-empty">{t('dashboard.cleared_empty')}</p>
       )}
     </section>
+  );
+}
+
+/** When the sweep last ran and what it found, so "did it run?" needs no digging. */
+function lastSweep(d: Dashboard): Mithril.Children {
+  const s = d.lastSweep;
+
+  if (!d.sweepOn) return <p className="TrustAdmin-sweepLast">{t('dashboard.sweep_off')}</p>;
+  if (!s) return <p className="TrustAdmin-sweepLast">{t('dashboard.last_sweep_never')}</p>;
+
+  return (
+    <p className="TrustAdmin-sweepLast">
+      {t('dashboard.last_sweep', { time: humanTime(new Date(s.at)), looked: s.looked, found: s.found, cleared: s.cleared, marked: s.marked })}
+      {s.failed ? <strong> {t('dashboard.last_sweep_failed', { failed: s.failed })}</strong> : null}
+    </p>
   );
 }

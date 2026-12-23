@@ -18,6 +18,7 @@ class Config
 {
     public const KEY = 'ernestdefoe-trust-levels.config';
     public const LAST_RUN = 'ernestdefoe-trust-levels.last_run';
+    public const LAST_SWEEP = 'ernestdefoe-trust-levels.last_sweep';
     public const INSTALLED = 'ernestdefoe-trust-levels.installed_at';
     public const TOTALS = 'ernestdefoe-trust-levels.totals';
 

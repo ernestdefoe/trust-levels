@@ -9,6 +9,7 @@ use ErnestDefoe\TrustLevels\Integration\Extensions;
 use ErnestDefoe\TrustLevels\Integration\HeldVerdicts;
 use ErnestDefoe\TrustLevels\Integration\SfsLookup;
 use ErnestDefoe\TrustLevels\Integration\SpammerAction;
+use Flarum\Settings\SettingsRepositoryInterface;
 use Flarum\User\User;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Query\Builder;
@@ -48,8 +49,12 @@ class Sweep
         private SpammerAction $action,
         private HeldVerdicts $verdicts,
         private LoggerInterface $log,
+        private SettingsRepositoryInterface $settings,
     ) {
     }
+
+    /** Accounts looked at in this run (held candidates + StopForumSpam rechecks). */
+    private int $looked = 0;
 
     /** Whether either part is on. */
     public function enabled(): bool
@@ -63,6 +68,7 @@ class Sweep
     public function run(bool $dryRun = false): array
     {
         $now = Carbon::now();
+        $this->looked = 0;
         $limit = $this->config->sweep('per_run');
         $found = [];
 
@@ -83,7 +89,32 @@ class Sweep
             $results[] = $this->act($hit['user'], $hit['reason'], $hit['data'], $dryRun || ! $this->action->available());
         }
 
+        if (! $dryRun) {
+            $this->stamp($now, count($found), $results);
+        }
+
         return $results;
+    }
+
+    /**
+     * The last real run, even an empty one, so "did it run?" is answered on the
+     * dashboard: when, accounts looked at, and what happened to those found.
+     *
+     * @param list<array{status: string}> $results
+     */
+    private function stamp(Carbon $at, int $found, array $results): void
+    {
+        $by = array_count_values(array_column($results, 'status'));
+
+        $this->settings->set(Config::LAST_SWEEP, json_encode([
+            'at' => $at->toIso8601String(),
+            'looked' => $this->looked,
+            'found' => $found,
+            'cleared' => $by['cleared'] ?? 0,
+            'marked' => $by['marked'] ?? 0,
+            'failed' => $by['failed'] ?? 0,
+            'skipped' => $by['skipped'] ?? 0,
+        ]));
     }
 
     /**
@@ -111,7 +142,9 @@ class Sweep
             ->get();
 
         $out = [];
-        foreach ($this->newMembers($rows->pluck('user_id')->all()) as $user) {
+        $members = $this->newMembers($rows->pluck('user_id')->all());
+        $this->looked += count($members);
+        foreach ($members as $user) {
             $row = $rows->firstWhere('user_id', $user->id);
             $out[] = ['user' => $user, 'reason' => 'held', 'data' => [
                 'posts' => (int) $row->n,
@@ -147,7 +180,9 @@ class Sweep
         $threshold = $this->config->sweep('sfs_confidence');
         $out = [];
 
-        foreach ($this->newMembers($ids) as $user) {
+        $members = $this->newMembers($ids);
+        $this->looked += count($members);
+        foreach ($members as $user) {
             $result = $this->sfs->check($user);
 
             if ($result !== null && $result['confidence'] >= $threshold) {
